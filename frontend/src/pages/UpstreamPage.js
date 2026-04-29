@@ -1,0 +1,102 @@
+import React, { useEffect, useState } from 'react';
+import { Table, Button, Modal, Form, Input, Select, Space, message, Popconfirm } from 'antd';
+import { getUpstreams, createUpstream, updateUpstream, deleteUpstream } from '../services/api';
+
+const { Option } = Select;
+
+const UpstreamPage = () => {
+  const [data, setData] = useState([]);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editingRecord, setEditingRecord] = useState(null);
+  const [form] = Form.useForm();
+
+  const fetchData = async () => {
+    const res = await getUpstreams();
+    setData(res.data);
+  };
+
+  useEffect(() => { fetchData(); }, []);
+
+  const openCreate = () => {
+    setEditingRecord(null);
+    form.resetFields();
+    setModalVisible(true);
+  };
+
+  const openEdit = (record) => {
+    setEditingRecord(record);
+    form.setFieldsValue(record);
+    setModalVisible(true);
+  };
+
+  const handleOk = async () => {
+    const values = await form.validateFields();
+    if (editingRecord) {
+      await updateUpstream(editingRecord.id, values);
+      message.success('更新成功');
+    } else {
+      await createUpstream(values);
+      message.success('创建成功');
+    }
+    setModalVisible(false);
+    fetchData();
+  };
+
+  const handleDelete = async (id) => {
+    await deleteUpstream(id);
+    message.success('删除成功');
+    fetchData();
+  };
+
+  const columns = [
+    { title: '名称', dataIndex: 'name' },
+    { title: '协议类型', dataIndex: 'protocol' },
+    { title: 'API 地址', dataIndex: 'base_url', ellipsis: true },
+    { title: 'API Key', dataIndex: 'api_key', ellipsis: true, render: () => '***' },
+    { title: '创建时间', dataIndex: 'created_at', render: (v) => new Date(v).toLocaleString() },
+    {
+      title: '操作',
+      render: (_, record) => (
+        <Space>
+          <Button size="small" onClick={() => openEdit(record)}>编辑</Button>
+          <Popconfirm title="确定删除?" onConfirm={() => handleDelete(record.id)}>
+            <Button size="small" danger>删除</Button>
+          </Popconfirm>
+        </Space>
+      )
+    }
+  ];
+
+  return (
+    <div>
+      <Button type="primary" onClick={openCreate} style={{ marginBottom: 16 }}>添加上游 LLM</Button>
+      <Table columns={columns} dataSource={data} rowKey="id" />
+      <Modal
+        title={editingRecord ? '编辑上游' : '创建上游'}
+        open={modalVisible}
+        onOk={handleOk}
+        onCancel={() => setModalVisible(false)}
+      >
+        <Form form={form} layout="vertical">
+          <Form.Item name="name" label="名称" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item name="protocol" label="协议类型" rules={[{ required: true }]}>
+            <Select>
+              <Option value="openai">OpenAI 兼容</Option>
+              <Option value="anthropic">Anthropic 兼容</Option>
+            </Select>
+          </Form.Item>
+          <Form.Item name="base_url" label="API 地址" rules={[{ required: true }]}>
+            <Input placeholder="https://api.openai.com" />
+          </Form.Item>
+          <Form.Item name="api_key" label="API Key" rules={[{ required: true }]}>
+            <Input.Password placeholder="sk-..." />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+};
+
+export default UpstreamPage;

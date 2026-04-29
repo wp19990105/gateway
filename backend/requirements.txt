@@ -1,0 +1,8 @@
+fastapi>=0.100.0
+uvicorn[standard]
+sqlalchemy[asyncio]
+asyncpg
+pydantic-settings
+httpx
+aiochclient
+aiohttp

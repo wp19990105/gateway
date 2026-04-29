@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+    ports:
+      - "8123:8123"
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      POSTGRES_HOST: ${BACKEND_POSTGRES_HOST}
+      POSTGRES_PORT: ${BACKEND_POSTGRES_PORT}
+      POSTGRES_USER: ${BACKEND_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${BACKEND_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${BACKEND_POSTGRES_DB}
+      CLICKHOUSE_HOST: ${BACKEND_CLICKHOUSE_HOST}
+      CLICKHOUSE_PORT: ${BACKEND_CLICKHOUSE_PORT}
+      CLICKHOUSE_USER: ${BACKEND_CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${BACKEND_CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: ${BACKEND_CLICKHOUSE_DB}
+      GATEWAY_BASE_PATH: ${GATEWAY_BASE_PATH}
+    depends_on:
+      - postgres
+      - clickhouse
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  clickhouse_data:
