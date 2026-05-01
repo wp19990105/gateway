@@ -1,16 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Table, Input, Select, DatePicker, Space, Button } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+import type { TablePaginationConfig } from 'antd';
+import type { Dayjs } from 'dayjs';
 import { getLogs, getInstances } from '../services/api';
+import type { LogEntry, Instance, LogFilters } from '../types';
 
 const { RangePicker } = DatePicker;
 const { Option } = Select;
 
+interface PaginationState {
+  current: number;
+  pageSize: number;
+  total: number;
+}
+
 const LogPage = () => {
-  const [logs, setLogs] = useState([]);
-  const [instances, setInstances] = useState([]);
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [instances, setInstances] = useState<Instance[]>([]);
   const [loading, setLoading] = useState(false);
-  const [pagination, setPagination] = useState({ current: 1, pageSize: 20, total: 0 });
-  const [filters, setFilters] = useState({
+  const [pagination, setPagination] = useState<PaginationState>({ current: 1, pageSize: 20, total: 0 });
+  const [filters, setFilters] = useState<LogFilters>({
     start_time: null,
     end_time: null,
     status_code: undefined,
@@ -46,8 +56,8 @@ const LogPage = () => {
     fetchLogs(1, pagination.pageSize);
   }, [filters]);
 
-  const columns = [
-    { title: '时间戳', dataIndex: 'timestamp', render: (v) => new Date(v).toLocaleString(), width: 180 },
+  const columns: ColumnsType<LogEntry> = [
+    { title: '时间戳', dataIndex: 'timestamp', render: (v: string) => new Date(v).toLocaleString(), width: 180 },
     { title: '方法', dataIndex: 'method', width: 80 },
     { title: '路径', dataIndex: 'path', ellipsis: true },
     { title: '网关实例', dataIndex: 'upstream_name' },
@@ -57,12 +67,12 @@ const LogPage = () => {
     {
       title: '请求体',
       dataIndex: 'request_body',
-      render: (v) => <pre style={{ maxWidth: 200, overflow: 'auto', maxHeight: 100 }}>{v}</pre>
+      render: (v: string) => <pre style={{ maxWidth: 200, overflow: 'auto', maxHeight: 100 }}>{v}</pre>
     },
     {
       title: '响应体',
       dataIndex: 'response_body',
-      render: (v) => <pre style={{ maxWidth: 200, overflow: 'auto', maxHeight: 100 }}>{v}</pre>
+      render: (v: string) => <pre style={{ maxWidth: 200, overflow: 'auto', maxHeight: 100 }}>{v}</pre>
     },
     {
       title: '错误信息',
@@ -71,8 +81,8 @@ const LogPage = () => {
     }
   ];
 
-  const handleTableChange = (pag) => {
-    fetchLogs(pag.current, pag.pageSize);
+  const handleTableChange = (pag: TablePaginationConfig) => {
+    fetchLogs(pag.current!, pag.pageSize!);
   };
 
   return (
@@ -80,11 +90,11 @@ const LogPage = () => {
       <Space style={{ marginBottom: 16 }} wrap>
         <RangePicker
           showTime
-          onChange={(dates) => {
+          onChange={(dates: [Dayjs | null, Dayjs | null] | null) => {
             setFilters({
               ...filters,
-              start_time: dates ? dates[0].toDate() : null,
-              end_time: dates ? dates[1].toDate() : null,
+              start_time: dates ? dates[0]?.toDate() ?? null : null,
+              end_time: dates ? dates[1]?.toDate() ?? null : null,
             });
           }}
         />

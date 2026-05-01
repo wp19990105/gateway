@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { Layout, Menu } from 'antd';
 import UpstreamPage from './pages/UpstreamPage';

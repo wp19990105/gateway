@@ -1,17 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Table, Button, Modal, Form, Input, Select, Space, message, Popconfirm, Tooltip } from 'antd';
 import { CopyOutlined } from '@ant-design/icons';
+import type { ColumnsType } from 'antd/es/table';
 import { getInstances, createInstance, updateInstance, deleteInstance } from '../services/api';
 import { getUpstreams } from '../services/api';
+import type { Instance, Upstream } from '../types';
 
 const { Option } = Select;
 
+interface InstanceFormValues {
+  name: string;
+  upstream_id: number;
+  auth_mode: 'fixed' | 'passthrough';
+}
+
 const InstancePage = () => {
-  const [data, setData] = useState([]);
-  const [upstreams, setUpstreams] = useState([]);
+  const [data, setData] = useState<Instance[]>([]);
+  const [upstreams, setUpstreams] = useState<Upstream[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
-  const [editingRecord, setEditingRecord] = useState(null);
-  const [form] = Form.useForm();
+  const [editingRecord, setEditingRecord] = useState<Instance | null>(null);
+  const [form] = Form.useForm<InstanceFormValues>();
 
   const fetchData = async () => {
     const [instancesRes, upstreamsRes] = await Promise.all([getInstances(), getUpstreams()]);
@@ -27,7 +35,7 @@ const InstancePage = () => {
     setModalVisible(true);
   };
 
-  const openEdit = (record) => {
+  const openEdit = (record: Instance) => {
     setEditingRecord(record);
     form.setFieldsValue(record);
     setModalVisible(true);
@@ -46,26 +54,26 @@ const InstancePage = () => {
     fetchData();
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (id: number) => {
     await deleteInstance(id);
     message.success('删除成功');
     fetchData();
   };
 
-  const copyToClipboard = (text) => {
+  const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     message.success('已复制地址');
   };
 
-  const columns = [
+  const columns: ColumnsType<Instance> = [
     { title: '名称', dataIndex: 'name' },
     { title: '关联上游', render: (_, r) => upstreams.find(u => u.id === r.upstream_id)?.name || '-' },
-    { title: '认证方式', dataIndex: 'auth_mode', render: (v) => v === 'fixed' ? '固定 Key' : '透传 Key' },
-    { title: '状态', dataIndex: 'enabled', render: (v) => v ? '启用' : '禁用' },
+    { title: '认证方式', dataIndex: 'auth_mode', render: (v: string) => v === 'fixed' ? '固定 Key' : '透传 Key' },
+    { title: '状态', dataIndex: 'enabled', render: (v: boolean) => v ? '启用' : '禁用' },
     {
       title: '访问地址',
       dataIndex: 'path_prefix',
-      render: (text) => (
+      render: (text: string) => (
         <Space>
           <span>{`/gateway/${text}/`}</span>
           <Tooltip title="复制">
@@ -74,7 +82,7 @@ const InstancePage = () => {
         </Space>
       )
     },
-    { title: '创建时间', dataIndex: 'created_at', render: (v) => new Date(v).toLocaleString() },
+    { title: '创建时间', dataIndex: 'created_at', render: (v: string) => new Date(v).toLocaleString() },
     {
       title: '操作',
       render: (_, record) => (

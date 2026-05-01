@@ -1,14 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Table, Button, Modal, Form, Input, Select, Space, message, Popconfirm } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
 import { getUpstreams, createUpstream, updateUpstream, deleteUpstream } from '../services/api';
+import type { Upstream } from '../types';
 
 const { Option } = Select;
 
+interface UpstreamFormValues {
+  name: string;
+  protocol: 'openai' | 'anthropic';
+  base_url: string;
+  api_key: string;
+}
+
 const UpstreamPage = () => {
-  const [data, setData] = useState([]);
+  const [data, setData] = useState<Upstream[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
-  const [editingRecord, setEditingRecord] = useState(null);
-  const [form] = Form.useForm();
+  const [editingRecord, setEditingRecord] = useState<Upstream | null>(null);
+  const [form] = Form.useForm<UpstreamFormValues>();
 
   const fetchData = async () => {
     const res = await getUpstreams();
@@ -23,7 +32,7 @@ const UpstreamPage = () => {
     setModalVisible(true);
   };
 
-  const openEdit = (record) => {
+  const openEdit = (record: Upstream) => {
     setEditingRecord(record);
     form.setFieldsValue(record);
     setModalVisible(true);
@@ -42,18 +51,18 @@ const UpstreamPage = () => {
     fetchData();
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (id: number) => {
     await deleteUpstream(id);
     message.success('删除成功');
     fetchData();
   };
 
-  const columns = [
+  const columns: ColumnsType<Upstream> = [
     { title: '名称', dataIndex: 'name' },
     { title: '协议类型', dataIndex: 'protocol' },
     { title: 'API 地址', dataIndex: 'base_url', ellipsis: true },
     { title: 'API Key', dataIndex: 'api_key', ellipsis: true, render: () => '***' },
-    { title: '创建时间', dataIndex: 'created_at', render: (v) => new Date(v).toLocaleString() },
+    { title: '创建时间', dataIndex: 'created_at', render: (v: string) => new Date(v).toLocaleString() },
     {
       title: '操作',
       render: (_, record) => (
