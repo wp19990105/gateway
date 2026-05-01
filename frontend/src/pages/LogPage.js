@@ -1,124 +1,133 @@
 import React, { useEffect, useState } from 'react';
-import { Table, Button, Modal, Form, Input, Select, Space, message, Popconfirm, Tooltip } from 'antd';
-import { CopyOutlined } from '@ant-design/icons';
-import { getInstances, createInstance, updateInstance, deleteInstance } from '../services/api';
-import { getUpstreams } from '../services/api';
+import { Table, Input, Select, DatePicker, Space, Button } from 'antd';
+import { getLogs, getInstances } from '../services/api';
+import moment from 'moment';
 
+const { RangePicker } = DatePicker;
 const { Option } = Select;
 
-const InstancePage = () => {
-  const [data, setData] = useState([]);
-  const [upstreams, setUpstreams] = useState([]);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editingRecord, setEditingRecord] = useState(null);
-  const [form] = Form.useForm();
+const LogPage = () => {
+  const [logs, setLogs] = useState([]);
+  const [instances, setInstances] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [pagination, setPagination] = useState({ current: 1, pageSize: 20, total: 0 });
+  const [filters, setFilters] = useState({
+    start_time: null,
+    end_time: null,
+    status_code: undefined,
+    instance_id: undefined,
+    path_search: '',
+  });
 
-  const fetchData = async () => {
-    const [instancesRes, upstreamsRes] = await Promise.all([getInstances(), getUpstreams()]);
-    setData(instancesRes.data);
-    setUpstreams(upstreamsRes.data);
-  };
-
-  useEffect(() => { fetchData(); }, []);
-
-  const openCreate = () => {
-    setEditingRecord(null);
-    form.resetFields();
-    setModalVisible(true);
-  };
-
-  const openEdit = (record) => {
-    setEditingRecord(record);
-    form.setFieldsValue(record);
-    setModalVisible(true);
-  };
-
-  const handleOk = async () => {
-    const values = await form.validateFields();
-    if (editingRecord) {
-      await updateInstance(editingRecord.id, values);
-      message.success('更新成功');
-    } else {
-      await createInstance(values);
-      message.success('创建成功');
+  const fetchLogs = async (page = 1, pageSize = 20) => {
+    setLoading(true);
+    try {
+      const params = {
+        page,
+        page_size: pageSize,
+        start_time: filters.start_time ? filters.start_time.toISOString() : null,
+        end_time: filters.end_time ? filters.end_time.toISOString() : null,
+        status_code: filters.status_code,
+        instance_id: filters.instance_id,
+        path_search: filters.path_search || undefined,
+      };
+      const res = await getLogs(params);
+      setLogs(res.data.items);
+      setPagination({ ...pagination, current: page, total: res.data.total });
+    } finally {
+      setLoading(false);
     }
-    setModalVisible(false);
-    fetchData();
   };
 
-  const handleDelete = async (id) => {
-    await deleteInstance(id);
-    message.success('删除成功');
-    fetchData();
-  };
+  useEffect(() => {
+    getInstances().then(res => setInstances(res.data));
+  }, []);
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    message.success('已复制地址');
-  };
+  useEffect(() => {
+    fetchLogs(1, pagination.pageSize);
+  }, [filters]);
 
   const columns = [
-    { title: '名称', dataIndex: 'name' },
-    { title: '关联上游', render: (_, r) => upstreams.find(u => u.id === r.upstream_id)?.name || '-' },
-    { title: '认证方式', dataIndex: 'auth_mode', render: (v) => v === 'fixed' ? '固定 Key' : '透传 Key' },
-    { title: '状态', dataIndex: 'enabled', render: (v) => v ? '启用' : '禁用' },
+    { title: '时间戳', dataIndex: 'timestamp', render: (v) => new Date(v).toLocaleString(), width: 180 },
+    { title: '方法', dataIndex: 'method', width: 80 },
+    { title: '路径', dataIndex: 'path', ellipsis: true },
+    { title: '网关实例', dataIndex: 'upstream_name' },
+    { title: '状态码', dataIndex: 'status_code', width: 80 },
+    { title: '耗时(ms)', dataIndex: 'latency_ms', width: 100 },
+    { title: '客户端IP', dataIndex: 'client_ip', width: 130 },
     {
-      title: '访问地址',
-      dataIndex: 'path_prefix',
-      render: (text) => (
-        <Space>
-          <span>{`/gateway/${text}/`}</span>
-          <Tooltip title="复制">
-            <Button icon={<CopyOutlined />} size="small" onClick={() => copyToClipboard(`${window.location.origin}/gateway/${text}/`)} />
-          </Tooltip>
-        </Space>
-      )
+      title: '请求体',
+      dataIndex: 'request_body',
+      render: (v) => <pre style={{ maxWidth: 200, overflow: 'auto', maxHeight: 100 }}>{v}</pre>
     },
-    { title: '创建时间', dataIndex: 'created_at', render: (v) => new Date(v).toLocaleString() },
     {
-      title: '操作',
-      render: (_, record) => (
-        <Space>
-          <Button size="small" onClick={() => openEdit(record)}>编辑</Button>
-          <Popconfirm title="确定删除?" onConfirm={() => handleDelete(record.id)}>
-            <Button size="small" danger>删除</Button>
-          </Popconfirm>
-        </Space>
-      )
+      title: '响应体',
+      dataIndex: 'response_body',
+      render: (v) => <pre style={{ maxWidth: 200, overflow: 'auto', maxHeight: 100 }}>{v}</pre>
+    },
+    {
+      title: '错误信息',
+      dataIndex: 'error_msg',
+      ellipsis: true
     }
   ];
 
+  const handleTableChange = (pag) => {
+    fetchLogs(pag.current, pag.pageSize);
+  };
+
   return (
     <div>
-      <Button type="primary" onClick={openCreate} style={{ marginBottom: 16 }}>创建网关实例</Button>
-      <Table columns={columns} dataSource={data} rowKey="id" />
-      <Modal
-        title={editingRecord ? '编辑实例' : '创建实例'}
-        open={modalVisible}
-        onOk={handleOk}
-        onCancel={() => setModalVisible(false)}
-      >
-        <Form form={form} layout="vertical">
-          <Form.Item name="name" label="名称" rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item name="upstream_id" label="关联上游 LLM" rules={[{ required: true }]}>
-            <Select placeholder="选择上游">
-              {upstreams.map(u => (
-                <Option key={u.id} value={u.id}>{u.name} ({u.protocol})</Option>
-              ))}
-            </Select>
-          </Form.Item>
-          <Form.Item name="auth_mode" label="认证方式" rules={[{ required: true }]}>
-            <Select>
-              <Option value="fixed">fixed - 使用上游 API Key</Option>
-              <Option value="passthrough">passthrough - 透传客户端 Key</Option>
-            </Select>
-          </Form.Item>
-        </Form>
-      </Modal>
+      <Space style={{ marginBottom: 16 }} wrap>
+        <RangePicker
+          showTime
+          onChange={(dates) => {
+            setFilters({
+              ...filters,
+              start_time: dates ? dates[0].toDate() : null,
+              end_time: dates ? dates[1].toDate() : null,
+            });
+          }}
+        />
+        <Select
+          placeholder="状态码"
+          allowClear
+          style={{ width: 120 }}
+          onChange={(val) => setFilters({...filters, status_code: val})}
+        >
+          <Option value={200}>200</Option>
+          <Option value={400}>400</Option>
+          <Option value={502}>502</Option>
+          <Option value={504}>504</Option>
+        </Select>
+        <Select
+          placeholder="网关实例"
+          allowClear
+          style={{ width: 200 }}
+          onChange={(val) => setFilters({...filters, instance_id: val})}
+        >
+          {instances.map(i => (
+            <Option key={i.id} value={i.id}>{i.name}</Option>
+          ))}
+        </Select>
+        <Input.Search
+          placeholder="路径模糊搜索"
+          style={{ width: 200 }}
+          onSearch={(val) => setFilters({...filters, path_search: val})}
+        />
+        <Button onClick={() => fetchLogs(1, pagination.pageSize)}>刷新</Button>
+      </Space>
+      <Table
+        columns={columns}
+        dataSource={logs}
+        rowKey={(r, i) => r.timestamp + i}
+        loading={loading}
+        pagination={pagination}
+        onChange={handleTableChange}
+        scroll={{ x: 1200 }}
+      />
     </div>
   );
 };
 
-export default InstancePage;
+export default LogPage;
