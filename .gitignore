@@ -3,6 +3,7 @@ node_modules/
 
 # Build outputs
 frontend/build/
+frontend/dist/
 build.log
 
 # Environment variables (contains secrets)

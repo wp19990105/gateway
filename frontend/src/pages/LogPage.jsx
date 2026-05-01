@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Table, Input, Select, DatePicker, Space, Button } from 'antd';
 import { getLogs, getInstances } from '../services/api';
-import moment from 'moment';
 
 const { RangePicker } = DatePicker;
 const { Option } = Select;
