@@ -20,9 +20,9 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 ```bash
 cd frontend
-npm install
-npm run dev        # 开发服务器，端口 3000，/api 和 /gateway 代理到 localhost:8000
-npm run build      # 生产构建到 dist/
+pnpm install
+pnpm run dev        # 开发服务器，端口 3000，/api 和 /gateway 代理到 localhost:8000
+pnpm run build      # 生产构建到 dist/
 ```
 
 ### Docker Compose（全栈）

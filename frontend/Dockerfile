@@ -1,9 +1,10 @@
 FROM node:18-alpine as build
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --registry=https://registry.npmmirror.com
+RUN corepack enable && corepack prepare pnpm@10 --activate
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile --registry=https://registry.npmmirror.com
 COPY . .
-RUN npm run build
+RUN pnpm run build
 
 FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html
