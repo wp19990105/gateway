@@ -33,9 +33,27 @@ docker compose up -d --build      # 重新构建并启动
 docker compose logs -f backend    # 查看后端日志
 ```
 
-### 无测试、无 lint
+### 测试
 
-项目当前没有配置测试框架或 lint 工具。
+```bash
+# 启动测试数据库（首次运行或之前已 docker compose down）
+docker compose -f docker-compose.test.yml up -d
+
+# 后端测试（vitest）
+cd backend
+pnpm run test           # 单次运行
+pnpm run test:watch     # watch 模式
+
+# 前端测试（vitest）
+cd frontend
+pnpm run test           # 单次运行
+pnpm run test:watch     # watch 模式
+
+# 用完后关闭测试数据库
+docker compose -f docker-compose.test.yml down
+```
+
+**测试数据库**：`docker-compose.test.yml` 启动专用 test-postgres（端口 5433）和 test-clickhouse（端口 8124），与开发数据库隔离。vitest 配置通过 `env` 覆盖 `config.ts` 的连接参数指向测试库。
 
 ## 架构
 
