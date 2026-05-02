@@ -1,0 +1,42 @@
+import Fastify from "fastify";
+import cors from "@fastify/cors";
+import { initDB, closeDB } from "./db.js";
+import { initClickHouse, closeClickHouse } from "./clickhouse.js";
+import { adminRoutes } from "./routes/admin.js";
+import { proxyRoutes } from "./routes/proxy.js";
+import settings from "./config.js";
+
+const fastify = Fastify({ logger: true });
+
+await fastify.register(cors, {
+  origin: "*",
+  methods: ["*"],
+  allowedHeaders: ["*"],
+});
+
+// Register routes
+await fastify.register(adminRoutes, { prefix: "/api/admin" });
+await fastify.register(proxyRoutes, { prefix: settings.gatewayBasePath });
+
+// Health check
+fastify.get("/health", async () => ({ status: "ok" }));
+
+// Lifecycle
+fastify.addHook("onReady", async () => {
+  await initDB();
+  await initClickHouse();
+  fastify.log.info("Database and ClickHouse initialized");
+});
+
+fastify.addHook("onClose", async () => {
+  await closeClickHouse();
+  await closeDB();
+  fastify.log.info("Connections closed");
+});
+
+try {
+  await fastify.listen({ host: "0.0.0.0", port: 8000 });
+} catch (err) {
+  fastify.log.error(err);
+  process.exit(1);
+}

@@ -8,12 +8,12 @@ LLM 网关系统 — 一个反向代理，在客户端和上游 LLM 提供商（
 
 ## 常用命令
 
-### 后端（Python FastAPI）
+### 后端（TypeScript Fastify）
 
 ```bash
 cd backend
-pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+pnpm install
+pnpm run dev        # 开发服务器，端口 8000，tsx watch 热重载
 ```
 
 ### 前端（React + Vite + TypeScript）
@@ -44,27 +44,24 @@ docker compose logs -f backend    # 查看后端日志
                     → /api/* 代理到 backend:8000
                     → /gateway/* 代理到 backend:8000（流式传输，buffering off）
 
-backend:8000 → FastAPI
-  ├── /api/admin/*  (admin_router)   — CRUD 管理上游和实例，查询日志
-  ├── /gateway/*    (proxy_router)   — LLM 反向代理，转发到上游
+backend:8000 → Fastify
+  ├── /api/admin/*  (adminRoutes)    — CRUD 管理上游和实例，查询日志
+  ├── /gateway/*    (proxyRoutes)    — LLM 反向代理，转发到上游
   └── /health                        — 健康检查
 ```
 
-### 后端分层 (`backend/app/`)
+### 后端分层 (`backend/src/`)
 
 | 文件 | 职责 |
 |---|---|
-| `main.py` | FastAPI 应用入口，lifespan 管理 DB 初始化和 ClickHouse 连接 |
-| `config.py` | pydantic-settings 配置，从环境变量/.env 读取 |
-| `database.py` | SQLAlchemy async engine + session，启动时自动建表 |
-| `models.py` | SQLAlchemy ORM 模型：`UpstreamLLM`、`GatewayInstance` |
-| `schemas.py` | Pydantic 请求/响应 schema |
-| `api_admin.py` | Admin REST API（CRUD upstreams、instances、logs） |
-| `proxy.py` | 核心代理逻辑：根据 instance 配置将请求转发到上游 LLM |
-| `crud_upstream.py` | `UpstreamCRUD` 静态方法类 |
-| `crud_instance.py` | `InstanceCRUD` 静态方法类 |
-| `clickhouse_client.py` | `ClickHouseManager`：连接管理 + 插入/查询 request_log 表 |
-| `logger.py` | logging 配置（未被 main.py 调用，日志依赖默认行为） |
+| `index.ts` | Fastify 应用入口，生命周期管理 DB 初始化和 ClickHouse 连接 |
+| `config.ts` | 环境变量配置，从 `process.env` 读取 |
+| `db.ts` | pg Pool + Drizzle ORM 初始化，启动时 `CREATE TABLE IF NOT EXISTS` |
+| `schema.ts` | Drizzle 表定义：`upstreamLLM`、`gatewayInstance` |
+| `validation.ts` | Zod 请求/响应校验 schema |
+| `routes/admin.ts` | Admin REST API（CRUD upstreams、instances、logs） |
+| `routes/proxy.ts` | 核心代理逻辑：根据 instance 配置将请求转发到上游 LLM |
+| `clickhouse.ts` | ClickHouse 客户端：连接管理 + 插入/查询 request_log 表 |
 
 ### 前端分层 (`frontend/src/`)
 
@@ -89,7 +86,9 @@ backend:8000 → FastAPI
 
 ## 重要注意事项
 
-- **环境变量映射**：docker-compose.yml 中的变量名（如 `BACKEND_POSTGRES_HOST`）和 config.py 中的字段名（`postgres_host`）之间存在命名差异。pydantic-settings 直接从环境变量读取字段名，所以容器内环境变量必须与字段名完全匹配。务必保持两者一致。
+- **环境变量**：容器内环境变量名（`POSTGRES_HOST` 等）与 `config.ts` 中读取的 `process.env.POSTGRES_HOST` 严格一致。docker-compose.yml 通过 `.env` 中的 `BACKEND_*` 变量间接设置容器环境变量，这一映射关系保持不变。
 - **Admin API 无认证**：`/api/admin/*` 路由没有任何认证机制，仅依赖 CORS（allow_origins=["*"]）。
 - **前端 API base URL 硬编码**：`api.ts` 中 baseURL 写死为 `/api/admin`，依赖 Vite 开发代理或 nginx 生产代理转发到后端。
-- **TypeScript 严格模式**：`tsconfig.json` 启用 `strict: true`，不生成输出文件（`noEmit: true`），由 Vite 内置 esbuild 处理编译。
+- **Drizzle `$defaultFn`**：id、created_at、updated_at 的默认值在应用层生成（`$defaultFn`），而非依赖数据库 DEFAULT 约束。这是因为旧 Python SQLAlchemy 建表时也没有 DB 级默认值。不要改用 `defaultRandom()` 或 `defaultNow()`。
+- **TypeScript 严格模式**：前后端 `tsconfig.json` 均启用 `strict: true`。前端 `noEmit: true`（由 Vite 处理编译），后端 `noEmit: true`（由 tsx 直接运行）。
+- **后端运行时**：使用 `tsx` 直接运行 `.ts` 文件，无编译产出。`pnpm run dev` 通过 `tsx watch` 实现热重载。

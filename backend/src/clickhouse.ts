@@ -1,0 +1,163 @@
+import { createClient, type ClickHouseClient } from "@clickhouse/client";
+import settings from "./config.js";
+
+let client: ClickHouseClient | null = null;
+
+export async function initClickHouse(): Promise<void> {
+  client = createClient({
+    host: `http://${settings.clickhouseHost}:${settings.clickhousePort}`,
+    username: settings.clickhouseUser,
+    password: settings.clickhousePassword,
+    database: settings.clickhouseDb,
+  });
+
+  await client.command({
+    query: `CREATE DATABASE IF NOT EXISTS ${settings.clickhouseDb}`,
+  });
+
+  await client.command({
+    query: `
+      CREATE TABLE IF NOT EXISTS request_log (
+        timestamp DateTime64(3),
+        instance_id String,
+        upstream_name String,
+        method String,
+        path String,
+        request_body String,
+        response_body String,
+        status_code UInt16,
+        latency_ms UInt32,
+        client_ip String,
+        error_msg String,
+        request_headers String,
+        response_headers String
+      ) ENGINE = MergeTree()
+      ORDER BY (timestamp, instance_id)
+    `,
+  });
+}
+
+export function getClickHouseClient(): ClickHouseClient {
+  if (!client) {
+    throw new Error("ClickHouse client not initialized");
+  }
+  return client;
+}
+
+export async function closeClickHouse(): Promise<void> {
+  if (client) {
+    await client.close();
+  }
+}
+
+export interface LogData {
+  timestamp: Date;
+  instance_id: string;
+  upstream_name: string;
+  method: string;
+  path: string;
+  request_body: string;
+  response_body: string;
+  status_code: number;
+  latency_ms: number;
+  client_ip: string;
+  error_msg: string;
+  request_headers: string;
+  response_headers: string;
+}
+
+export async function insertLog(logData: LogData): Promise<void> {
+  try {
+    const ch = getClickHouseClient();
+    await ch.insert({
+      table: "request_log",
+      values: [
+        {
+          timestamp: logData.timestamp.toISOString().replace("T", " ").replace("Z", ""),
+          instance_id: logData.instance_id,
+          upstream_name: logData.upstream_name,
+          method: logData.method,
+          path: logData.path,
+          request_body: logData.request_body,
+          response_body: logData.response_body,
+          status_code: logData.status_code,
+          latency_ms: logData.latency_ms,
+          client_ip: logData.client_ip,
+          error_msg: logData.error_msg,
+          request_headers: logData.request_headers,
+          response_headers: logData.response_headers,
+        },
+      ],
+      format: "JSONEachRow",
+    });
+  } catch (err) {
+    console.error("Failed to insert log to ClickHouse:", err);
+  }
+}
+
+export interface LogQueryParams {
+  start_time?: string;
+  end_time?: string;
+  status_code?: number;
+  instance_id?: string;
+  path_search?: string;
+  page: number;
+  page_size: number;
+}
+
+export async function queryLogs(params: LogQueryParams) {
+  const ch = getClickHouseClient();
+  const conditions: string[] = [];
+  const queryParams: Record<string, unknown> = {};
+
+  if (params.start_time) {
+    conditions.push("timestamp >= {start_time:DateTime64(3)}");
+    queryParams.start_time = params.start_time;
+  }
+  if (params.end_time) {
+    conditions.push("timestamp <= {end_time:DateTime64(3)}");
+    queryParams.end_time = params.end_time;
+  }
+  if (params.status_code !== undefined) {
+    conditions.push("status_code = {status_code:UInt16}");
+    queryParams.status_code = params.status_code;
+  }
+  if (params.instance_id) {
+    conditions.push("instance_id = {instance_id:String}");
+    queryParams.instance_id = params.instance_id;
+  }
+  if (params.path_search) {
+    conditions.push("path LIKE {path_search:String}");
+    queryParams.path_search = `%${params.path_search}%`;
+  }
+
+  const whereClause = conditions.length > 0 ? conditions.join(" AND ") : "1=1";
+
+  const countResult = await ch.query({
+    query: `SELECT count() AS total FROM request_log WHERE ${whereClause}`,
+    query_params: queryParams,
+    format: "JSONEachRow",
+  });
+  const countRows = await countResult.json<{ total: string }>();
+  const total = parseInt(countRows[0]?.total || "0", 10);
+
+  const offset = (params.page - 1) * params.page_size;
+  const dataResult = await ch.query({
+    query: `
+      SELECT * FROM request_log
+      WHERE ${whereClause}
+      ORDER BY timestamp DESC
+      LIMIT ${params.page_size} OFFSET ${offset}
+    `,
+    query_params: queryParams,
+    format: "JSONEachRow",
+  });
+  const items = await dataResult.json();
+
+  return {
+    items,
+    total,
+    page: params.page,
+    page_size: params.page_size,
+  };
+}

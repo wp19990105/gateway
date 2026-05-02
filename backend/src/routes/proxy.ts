@@ -1,0 +1,215 @@
+import type { FastifyPluginAsync } from "fastify";
+import { eq } from "drizzle-orm";
+import { db } from "../db.js";
+import { upstreamLLM, gatewayInstance } from "../schema.js";
+import { insertLog } from "../clickhouse.js";
+import type { LogData } from "../clickhouse.js";
+
+export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
+  // Capture raw body as Buffer for proxy forwarding
+  fastify.addContentTypeParser("*", (_req, payload, done) => {
+    const chunks: Buffer[] = [];
+    payload.on("data", (chunk: Buffer) => chunks.push(chunk));
+    payload.on("end", () => done(null, Buffer.concat(chunks)));
+    payload.on("error", (err: Error) => done(err));
+  });
+
+  fastify.route({
+    method: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    url: "/:instanceId/*",
+    handler: async (request, reply) => {
+      const startTime = Date.now();
+      const params = request.params as unknown as { instanceId: string; "*": string };
+      const instanceId = params.instanceId;
+      const remainingPath = params["*"];
+
+      const rawBody = request.body as Buffer | undefined;
+      const clientIp =
+        (request.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
+        (request.headers["x-real-ip"] as string) ||
+        request.ip;
+
+      // Look up instance with upstream via JOIN
+      const rows = await db
+        .select()
+        .from(gatewayInstance)
+        .innerJoin(upstreamLLM, eq(gatewayInstance.upstreamId, upstreamLLM.id))
+        .where(eq(gatewayInstance.pathPrefix, instanceId));
+
+      const row = rows[0];
+      if (!row || !row.gateway_instance.enabled) {
+        const logEntry: LogData = {
+          timestamp: new Date(),
+          instance_id: instanceId,
+          upstream_name: "",
+          method: request.method,
+          path: request.url,
+          request_body: "",
+          response_body: "",
+          status_code: 502,
+          latency_ms: Date.now() - startTime,
+          client_ip: clientIp,
+          error_msg: "Instance not found or disabled",
+          request_headers: JSON.stringify(request.headers),
+          response_headers: "{}",
+        };
+        await insertLog(logEntry);
+        return reply.status(502).send({ detail: "Instance not found or disabled" });
+      }
+
+      const instance = row.gateway_instance;
+      const upstream = row.upstream_llm;
+
+      // Build target URL
+      const baseUrl = upstream.baseUrl.replace(/\/$/, "");
+      const queryPart = request.url.includes("?")
+        ? request.url.substring(request.url.indexOf("?"))
+        : "";
+      const targetUrl = `${baseUrl}/${remainingPath}${queryPart}`;
+
+      // Build forward headers
+      const reqHeaders: Record<string, string> = {};
+      for (const [key, value] of Object.entries(request.headers)) {
+        if (key.toLowerCase() !== "host" && value !== undefined) {
+          reqHeaders[key] = Array.isArray(value) ? value.join(", ") : value;
+        }
+      }
+
+      // Handle auth mode
+      if (instance.authMode === "fixed") {
+        reqHeaders["authorization"] = `Bearer ${upstream.apiKey}`;
+      }
+
+      const reqHeadersStr = JSON.stringify(reqHeaders);
+
+      // Decode request body for logging
+      let requestBodyStr = "";
+      if (rawBody && rawBody.length > 0) {
+        try {
+          requestBodyStr = new TextDecoder().decode(rawBody);
+        } catch {
+          requestBodyStr = rawBody.toString();
+        }
+      }
+
+      try {
+        const upstreamResponse = await fetch(targetUrl, {
+          method: request.method,
+          headers: reqHeaders,
+          body: rawBody && rawBody.length > 0 ? new Uint8Array(rawBody) : undefined,
+          redirect: "manual",
+        });
+
+        const resContentType =
+          upstreamResponse.headers.get("content-type") || "";
+
+        // Filter response headers
+        const resHeaders: Record<string, string> = {};
+        upstreamResponse.headers.forEach((value, key) => {
+          const lower = key.toLowerCase();
+          if (lower !== "content-encoding" && lower !== "transfer-encoding") {
+            resHeaders[key] = value;
+          }
+        });
+
+        // Streaming response (SSE)
+        if (resContentType.includes("text/event-stream")) {
+          reply.raw.writeHead(upstreamResponse.status, resHeaders);
+
+          const reader = upstreamResponse.body!.getReader();
+          const chunks: Buffer[] = [];
+
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              const buf = Buffer.from(value);
+              chunks.push(buf);
+              reply.raw.write(value);
+            }
+          } finally {
+            reader.releaseLock();
+            reply.raw.end();
+
+            const latencyMs = Date.now() - startTime;
+            const responseBodyStr = Buffer.concat(chunks).toString("utf-8");
+            insertLog({
+              timestamp: new Date(),
+              instance_id: instanceId,
+              upstream_name: upstream.name,
+              method: request.method,
+              path: request.url,
+              request_body: requestBodyStr,
+              response_body: responseBodyStr,
+              status_code: upstreamResponse.status,
+              latency_ms: latencyMs,
+              client_ip: clientIp,
+              error_msg: "",
+              request_headers: reqHeadersStr,
+              response_headers: JSON.stringify(resHeaders),
+            }).catch((err) => console.error("Stream log error:", err));
+          }
+          return;
+        }
+
+        // Non-streaming response
+        const responseBuffer = Buffer.from(
+          await upstreamResponse.arrayBuffer()
+        );
+        let responseBodyStr = "";
+        if (responseBuffer.length > 0) {
+          try {
+            responseBodyStr = new TextDecoder().decode(responseBuffer);
+          } catch {
+            responseBodyStr = responseBuffer.toString();
+          }
+        }
+
+        const latencyMs = Date.now() - startTime;
+
+        await insertLog({
+          timestamp: new Date(),
+          instance_id: instanceId,
+          upstream_name: upstream.name,
+          method: request.method,
+          path: request.url,
+          request_body: requestBodyStr,
+          response_body: responseBodyStr,
+          status_code: upstreamResponse.status,
+          latency_ms: latencyMs,
+          client_ip: clientIp,
+          error_msg: "",
+          request_headers: reqHeadersStr,
+          response_headers: JSON.stringify(resHeaders),
+        });
+
+        return reply
+          .status(upstreamResponse.status)
+          .headers(resHeaders)
+          .send(responseBuffer);
+      } catch (err) {
+        const errorMsg =
+          err instanceof Error ? err.message : "Unknown error";
+        const latencyMs = Date.now() - startTime;
+
+        await insertLog({
+          timestamp: new Date(),
+          instance_id: instanceId,
+          upstream_name: upstream.name,
+          method: request.method,
+          path: request.url,
+          request_body: requestBodyStr,
+          response_body: "",
+          status_code: 502,
+          latency_ms: latencyMs,
+          client_ip: clientIp,
+          error_msg: errorMsg,
+          request_headers: reqHeadersStr,
+          response_headers: "{}",
+        });
+
+        return reply.status(502).send({ detail: errorMsg });
+      }
+    },
+  });
+};

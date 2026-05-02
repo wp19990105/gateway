@@ -2,18 +2,10 @@
 node_modules/
 
 # Build outputs
-frontend/build/
 frontend/dist/
-build.log
 
 # Environment variables (contains secrets)
 .env
-
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.egg-info/
 
 # IDE
 .idea/
