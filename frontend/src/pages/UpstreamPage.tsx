@@ -20,8 +20,12 @@ const UpstreamPage = () => {
   const [form] = Form.useForm<UpstreamFormValues>();
 
   const fetchData = async () => {
-    const res = await getUpstreams();
-    setData(res.data);
+    try {
+      const res = await getUpstreams();
+      setData(res.data);
+    } catch {
+      message.error("加载失败");
+    }
   };
 
   useEffect(() => { fetchData(); }, []);
@@ -39,22 +43,30 @@ const UpstreamPage = () => {
   };
 
   const handleOk = async () => {
-    const values = await form.validateFields();
-    if (editingRecord) {
-      await updateUpstream(editingRecord.id, values);
-      message.success('更新成功');
-    } else {
-      await createUpstream(values);
-      message.success('创建成功');
+    try {
+      const values = await form.validateFields();
+      if (editingRecord) {
+        await updateUpstream(editingRecord.id, values);
+        message.success('更新成功');
+      } else {
+        await createUpstream(values);
+        message.success('创建成功');
+      }
+      setModalVisible(false);
+      fetchData();
+    } catch {
+      message.error("操作失败");
     }
-    setModalVisible(false);
-    fetchData();
   };
 
   const handleDelete = async (id: number) => {
-    await deleteUpstream(id);
-    message.success('删除成功');
-    fetchData();
+    try {
+      await deleteUpstream(id);
+      message.success('删除成功');
+      fetchData();
+    } catch {
+      message.error("删除失败");
+    }
   };
 
   const columns: ColumnsType<Upstream> = [
@@ -85,6 +97,8 @@ const UpstreamPage = () => {
         open={modalVisible}
         onOk={handleOk}
         onCancel={() => setModalVisible(false)}
+        cancelText="取消"
+        okText="确定"
       >
         <Form form={form} layout="vertical">
           <Form.Item name="name" label="名称" rules={[{ required: true }]}>

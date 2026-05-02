@@ -14,6 +14,8 @@ LLM 网关系统 — 一个反向代理，在客户端和上游 LLM 提供商（
 cd backend
 pnpm install
 pnpm run dev        # 开发服务器，端口 8000，tsx watch 热重载
+pnpm run build      # tsc 编译 TypeScript 到 dist/
+pnpm run start      # 生产启动，tsx 直接运行 src/index.ts
 ```
 
 ### 前端（React + Vite + TypeScript）
@@ -23,6 +25,8 @@ cd frontend
 pnpm install
 pnpm run dev        # 开发服务器，端口 3000，/api 和 /gateway 代理到 localhost:8000
 pnpm run build      # 生产构建到 dist/
+pnpm run lint       # ESLint 检查
+pnpm run format     # Prettier 格式化
 ```
 
 ### Docker Compose（全栈）
@@ -65,7 +69,7 @@ docker compose -f docker-compose.test.yml down
 backend:8000 → Fastify
   ├── /api/admin/*  (adminRoutes)    — CRUD 管理上游和实例，查询日志
   ├── /gateway/*    (proxyRoutes)    — LLM 反向代理，转发到上游
-  └── /health                        — 健康检查
+  └── /health                        — 健康检查（检查 Postgres + ClickHouse 连通性）
 ```
 
 ### 后端分层 (`backend/src/`)
@@ -108,5 +112,6 @@ backend:8000 → Fastify
 - **Admin API 无认证**：`/api/admin/*` 路由没有任何认证机制，仅依赖 CORS（allow_origins=["*"]）。
 - **前端 API base URL 硬编码**：`api.ts` 中 baseURL 写死为 `/api/admin`，依赖 Vite 开发代理或 nginx 生产代理转发到后端。
 - **Drizzle `$defaultFn`**：id、created_at、updated_at 的默认值在应用层生成（`$defaultFn`），而非依赖数据库 DEFAULT 约束。这是因为旧 Python SQLAlchemy 建表时也没有 DB 级默认值。不要改用 `defaultRandom()` 或 `defaultNow()`。
-- **TypeScript 严格模式**：前后端 `tsconfig.json` 均启用 `strict: true`。前端 `noEmit: true`（由 Vite 处理编译），后端 `noEmit: true`（由 tsx 直接运行）。
-- **后端运行时**：使用 `tsx` 直接运行 `.ts` 文件，无编译产出。`pnpm run dev` 通过 `tsx watch` 实现热重载。
+- **TypeScript 严格模式**：前后端 `tsconfig.json` 均启用 `strict: true`。前端 `noEmit: true`（由 Vite 处理编译），后端 `noEmit: false`（编译到 `dist/`，生产 Docker 用 `node dist/index.js` 运行）。开发时仍用 `tsx` 直接运行 `.ts` 文件。
+- **后端运行时**：开发使用 `tsx watch` 热重载。生产 Docker 使用两阶段构建，`tsc` 编译后 `node dist/index.js` 运行。
+- **ESLint + Prettier**：前端配置了 ESLint（`eslint.config.js`）和 Prettier（`.prettierrc`），`pnpm run lint` 检查，`pnpm run format` 格式化。`noUnusedLocals` 和 `noUnusedParameters` 已启用。

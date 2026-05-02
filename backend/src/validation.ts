@@ -1,27 +1,27 @@
 import { z } from "zod";
 
 export const upstreamCreateSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().min(1).max(200),
   protocol: z.enum(["openai", "anthropic"]),
-  base_url: z.string().min(1),
-  api_key: z.string().min(1),
+  base_url: z.string().min(1).max(2000),
+  api_key: z.string().min(1).max(500),
 });
 
 export const upstreamUpdateSchema = z.object({
-  name: z.string().optional(),
+  name: z.string().max(200).optional(),
   protocol: z.enum(["openai", "anthropic"]).optional(),
-  base_url: z.string().optional(),
-  api_key: z.string().optional(),
+  base_url: z.string().max(2000).optional(),
+  api_key: z.string().max(500).optional(),
 });
 
 export const instanceCreateSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().min(1).max(200),
   upstream_id: z.string().uuid(),
   auth_mode: z.enum(["fixed", "passthrough"]),
 });
 
 export const instanceUpdateSchema = z.object({
-  name: z.string().optional(),
+  name: z.string().max(200).optional(),
   upstream_id: z.string().uuid().optional(),
   auth_mode: z.enum(["fixed", "passthrough"]).optional(),
   enabled: z.boolean().optional(),

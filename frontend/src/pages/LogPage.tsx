@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Table, Input, Select, DatePicker, Space, Button } from 'antd';
+import { Table, Input, Select, DatePicker, Space, Button, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TablePaginationConfig } from 'antd';
 import type { Dayjs } from 'dayjs';
@@ -42,18 +42,21 @@ const LogPage = () => {
       };
       const res = await getLogs(params);
       setLogs(res.data.items);
-      setPagination({ ...pagination, current: page, total: res.data.total });
+      setPagination(prev => ({ ...prev, current: page, total: res.data.total }));
+    } catch {
+      message.error("加载失败");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    getInstances().then(res => setInstances(res.data));
+    getInstances().then(res => setInstances(res.data)).catch(() => {});
   }, []);
 
   useEffect(() => {
     fetchLogs(1, pagination.pageSize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters]);
 
   const columns: ColumnsType<LogEntry> = [

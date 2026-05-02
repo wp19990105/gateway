@@ -60,4 +60,30 @@ describe("UpstreamPage", () => {
     expect(screen.getByText("创建上游")).toBeInTheDocument();
     expect(screen.getByLabelText("名称")).toBeInTheDocument();
   });
+
+  it("shows error message when API fails", async () => {
+    server.use(
+      http.get("/api/admin/upstreams", () =>
+        HttpResponse.json({ error: "Internal server error" }, { status: 500 })
+      )
+    );
+
+    render(<UpstreamPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText("加载失败")).toBeInTheDocument();
+    });
+  });
+
+  it("shows empty table when API returns empty array", async () => {
+    server.use(
+      http.get("/api/admin/upstreams", () => HttpResponse.json([]))
+    );
+
+    render(<UpstreamPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText("添加上游 LLM")).toBeInTheDocument();
+    });
+  });
 });

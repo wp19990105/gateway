@@ -63,4 +63,18 @@ describe("InstancePage", () => {
     expect(screen.getByText("创建实例")).toBeInTheDocument();
     expect(screen.getByLabelText("名称")).toBeInTheDocument();
   });
+
+  it("shows error message when API fails", async () => {
+    server.use(
+      http.get("/api/admin/instances", () =>
+        HttpResponse.json({ error: "Internal server error" }, { status: 500 })
+      )
+    );
+
+    render(<InstancePage />);
+
+    await waitFor(() => {
+      expect(screen.getByText("加载失败")).toBeInTheDocument();
+    });
+  });
 });

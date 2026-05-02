@@ -63,4 +63,18 @@ describe("LogPage", () => {
     });
     expect(screen.getByText("/v1/chat/completions")).toBeInTheDocument();
   });
+
+  it("shows error message when logs API fails", async () => {
+    server.use(
+      http.get("/api/admin/logs", () =>
+        HttpResponse.json({ error: "Internal server error" }, { status: 500 })
+      )
+    );
+
+    render(<LogPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText("加载失败")).toBeInTheDocument();
+    });
+  });
 });

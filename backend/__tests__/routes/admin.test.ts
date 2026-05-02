@@ -50,7 +50,7 @@ describe("Upstream CRUD", () => {
         payload: { name: "Test" },
       });
 
-      expect(res.statusCode).toBe(500);
+      expect(res.statusCode).toBe(400);
     });
   });
 
@@ -219,7 +219,7 @@ describe("Instance CRUD", () => {
           auth_mode: "invalid",
         },
       });
-      expect(res.statusCode).toBe(500);
+      expect(res.statusCode).toBe(400);
     });
   });
 

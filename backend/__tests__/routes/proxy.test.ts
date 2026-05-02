@@ -216,4 +216,53 @@ describe("Proxy routes", () => {
       expect(res.statusCode).toBe(502);
     });
   });
+
+  describe("SSE streaming", () => {
+    it("forwards SSE stream from upstream", async () => {
+      const [up] = await db
+        .insert(upstreamLLM)
+        .values({
+          name: "SSE Upstream",
+          protocol: "openai",
+          baseUrl: "https://api.openai.com",
+          apiKey: "sk-test",
+        })
+        .returning();
+
+      const [inst] = await db
+        .insert(gatewayInstance)
+        .values({
+          name: "SSE Instance",
+          upstreamId: up.id,
+          authMode: "passthrough",
+          enabled: true,
+        })
+        .returning();
+
+      const sseData = [
+        'data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":" World"}}]}\n\n',
+        'data: [DONE]\n\n',
+      ];
+
+      nock("https://api.openai.com")
+        .post("/v1/chat/completions")
+        .reply(200, sseData.join(""), {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+        });
+
+      const res = await app.inject({
+        method: "POST",
+        url: `/gateway/${inst.pathPrefix}/v1/chat/completions`,
+        headers: { accept: "text/event-stream" },
+        payload: { model: "gpt-4", stream: true },
+      });
+
+      expect(res.statusCode).toBe(200);
+      // SSE data should be in the response body
+      expect(res.body).toContain("data:");
+      expect(res.body).toContain("[DONE]");
+    });
+  });
 });

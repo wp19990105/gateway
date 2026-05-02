@@ -6,7 +6,14 @@ const pool = new pg.Pool({ connectionString: DATABASE_URL });
 
 export const db = drizzle({ client: pool });
 
-export async function initDB(): Promise<void> {
+export async function initDB(logger?: { error: (msg: string, err: unknown) => void }): Promise<void> {
+  pool.on("error", (err) => {
+    if (logger) {
+      logger.error("unexpected postgres pool error", err);
+    } else {
+      console.error("unexpected postgres pool error:", err);
+    }
+  });
   const client = await pool.connect();
   try {
     await client.query(`
@@ -39,4 +46,13 @@ export async function initDB(): Promise<void> {
 
 export async function closeDB(): Promise<void> {
   await pool.end();
+}
+
+export async function checkDB(): Promise<boolean> {
+  try {
+    await pool.query("SELECT 1");
+    return true;
+  } catch {
+    return false;
+  }
 }

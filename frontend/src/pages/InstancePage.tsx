@@ -22,9 +22,13 @@ const InstancePage = () => {
   const [form] = Form.useForm<InstanceFormValues>();
 
   const fetchData = async () => {
-    const [instancesRes, upstreamsRes] = await Promise.all([getInstances(), getUpstreams()]);
-    setData(instancesRes.data);
-    setUpstreams(upstreamsRes.data);
+    try {
+      const [instancesRes, upstreamsRes] = await Promise.all([getInstances(), getUpstreams()]);
+      setData(instancesRes.data);
+      setUpstreams(upstreamsRes.data);
+    } catch {
+      message.error("加载失败");
+    }
   };
 
   useEffect(() => { fetchData(); }, []);
@@ -42,27 +46,39 @@ const InstancePage = () => {
   };
 
   const handleOk = async () => {
-    const values = await form.validateFields();
-    if (editingRecord) {
-      await updateInstance(editingRecord.id, values);
-      message.success('更新成功');
-    } else {
-      await createInstance(values);
-      message.success('创建成功');
+    try {
+      const values = await form.validateFields();
+      if (editingRecord) {
+        await updateInstance(editingRecord.id, values);
+        message.success('更新成功');
+      } else {
+        await createInstance(values);
+        message.success('创建成功');
+      }
+      setModalVisible(false);
+      fetchData();
+    } catch {
+      message.error("操作失败");
     }
-    setModalVisible(false);
-    fetchData();
   };
 
   const handleDelete = async (id: number) => {
-    await deleteInstance(id);
-    message.success('删除成功');
-    fetchData();
+    try {
+      await deleteInstance(id);
+      message.success('删除成功');
+      fetchData();
+    } catch {
+      message.error("删除失败");
+    }
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    message.success('已复制地址');
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      message.success("已复制地址");
+    } catch {
+      message.error("复制失败，请手动复制");
+    }
   };
 
   const columns: ColumnsType<Instance> = [

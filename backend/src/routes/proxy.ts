@@ -4,6 +4,7 @@ import { db } from "../db.js";
 import { upstreamLLM, gatewayInstance } from "../schema.js";
 import { insertLog } from "../clickhouse.js";
 import type { LogData } from "../clickhouse.js";
+import settings from "../config.js";
 
 export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
   // Capture raw body as Buffer for proxy forwarding
@@ -53,7 +54,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           request_headers: JSON.stringify(request.headers),
           response_headers: "{}",
         };
-        await insertLog(logEntry);
+        await insertLog(logEntry, fastify.log);
         return reply.status(502).send({ detail: "Instance not found or disabled" });
       }
 
@@ -98,6 +99,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           headers: reqHeaders,
           body: rawBody && rawBody.length > 0 ? new Uint8Array(rawBody) : undefined,
           redirect: "manual",
+          signal: AbortSignal.timeout(settings.upstreamTimeoutMs),
         });
 
         const resContentType =
@@ -147,7 +149,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
               error_msg: "",
               request_headers: reqHeadersStr,
               response_headers: JSON.stringify(resHeaders),
-            }).catch((err) => console.error("Stream log error:", err));
+            }, fastify.log).catch((err) => fastify.log.error("Stream log error:", err));
           }
           return;
         }
@@ -181,15 +183,18 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           error_msg: "",
           request_headers: reqHeadersStr,
           response_headers: JSON.stringify(resHeaders),
-        });
+        }, fastify.log);
 
         return reply
           .status(upstreamResponse.status)
           .headers(resHeaders)
           .send(responseBuffer);
       } catch (err) {
+        const isTimeout = err instanceof DOMException && err.name === "TimeoutError";
         const errorMsg =
+          isTimeout ? "Upstream request timeout" :
           err instanceof Error ? err.message : "Unknown error";
+        const statusCode = isTimeout ? 504 : 502;
         const latencyMs = Date.now() - startTime;
 
         await insertLog({
@@ -200,15 +205,15 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           path: request.url,
           request_body: requestBodyStr,
           response_body: "",
-          status_code: 502,
+          status_code: statusCode,
           latency_ms: latencyMs,
           client_ip: clientIp,
           error_msg: errorMsg,
           request_headers: reqHeadersStr,
           response_headers: "{}",
-        });
+        }, fastify.log);
 
-        return reply.status(502).send({ detail: errorMsg });
+        return reply.status(statusCode).send({ detail: errorMsg });
       }
     },
   });

@@ -50,6 +50,16 @@ export async function closeClickHouse(): Promise<void> {
   }
 }
 
+export async function pingClickHouse(): Promise<boolean> {
+  try {
+    const ch = getClickHouseClient();
+    await ch.ping();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export interface LogData {
   timestamp: Date;
   instance_id: string;
@@ -66,7 +76,7 @@ export interface LogData {
   response_headers: string;
 }
 
-export async function insertLog(logData: LogData): Promise<void> {
+export async function insertLog(logData: LogData, logger?: { error: (msg: string, err: unknown) => void }): Promise<void> {
   try {
     const ch = getClickHouseClient();
     await ch.insert({
@@ -91,7 +101,11 @@ export async function insertLog(logData: LogData): Promise<void> {
       format: "JSONEachRow",
     });
   } catch (err) {
-    console.error("Failed to insert log to ClickHouse:", err);
+    if (logger) {
+      logger.error("Failed to insert log to ClickHouse", err);
+    } else {
+      console.error("Failed to insert log to ClickHouse:", err);
+    }
   }
 }
 

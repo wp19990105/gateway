@@ -1,4 +1,5 @@
-import type { FastifyPluginAsync } from "fastify";
+import type { FastifyPluginAsync, FastifyError } from "fastify";
+import { ZodError } from "zod";
 import { eq, desc } from "drizzle-orm";
 import { db } from "../db.js";
 import { upstreamLLM, gatewayInstance } from "../schema.js";
@@ -12,6 +13,13 @@ import {
 import { queryLogs } from "../clickhouse.js";
 
 export const adminRoutes: FastifyPluginAsync = async (fastify) => {
+  fastify.setErrorHandler((error: FastifyError, _request, reply) => {
+    if (error instanceof ZodError || error.validation) {
+      return reply.status(400).send({ error: error.message });
+    }
+    return reply.send(error);
+  });
+
   // ========== Upstream routes ==========
 
   fastify.post("/upstreams", async (request, reply) => {
