@@ -41,7 +41,11 @@ const InstancePage = () => {
 
   const openEdit = (record: Instance) => {
     setEditingRecord(record);
-    form.setFieldsValue(record);
+    form.setFieldsValue({
+      name: record.name,
+      upstream_id: record.upstreamId,
+      auth_mode: record.authMode,
+    });
     setModalVisible(true);
   };
 
@@ -83,12 +87,12 @@ const InstancePage = () => {
 
   const columns: ColumnsType<Instance> = [
     { title: '名称', dataIndex: 'name' },
-    { title: '关联上游', render: (_, r) => upstreams.find(u => u.id === r.upstream_id)?.name || '-' },
-    { title: '认证方式', dataIndex: 'auth_mode', render: (v: string) => v === 'fixed' ? '固定 Key' : '透传 Key' },
+    { title: '关联上游', render: (_, r) => upstreams.find(u => u.id === r.upstreamId)?.name || '-' },
+    { title: '认证方式', dataIndex: 'authMode', render: (v: string) => v === 'fixed' ? '固定 Key' : '透传 Key' },
     { title: '状态', dataIndex: 'enabled', render: (v: boolean) => v ? '启用' : '禁用' },
     {
       title: '访问地址',
-      dataIndex: 'path_prefix',
+      dataIndex: 'pathPrefix',
       render: (text: string) => (
         <Space>
           <span>{`/gateway/${text}/`}</span>
@@ -98,7 +102,7 @@ const InstancePage = () => {
         </Space>
       )
     },
-    { title: '创建时间', dataIndex: 'created_at', render: (v: string) => new Date(v).toLocaleString() },
+    { title: '创建时间', dataIndex: 'createdAt', render: (v: string) => new Date(v).toLocaleString() },
     {
       title: '操作',
       render: (_, record) => (

@@ -10,11 +10,11 @@ const server = setupServer(
       {
         id: 1,
         name: "My Instance",
-        upstream_id: 1,
-        auth_mode: "fixed",
+        upstreamId: 1,
+        authMode: "fixed",
         enabled: true,
-        path_prefix: "abc123",
-        created_at: "2025-01-01T00:00:00Z",
+        pathPrefix: "abc123",
+        createdAt: "2025-01-01T00:00:00Z",
       },
     ])
   ),

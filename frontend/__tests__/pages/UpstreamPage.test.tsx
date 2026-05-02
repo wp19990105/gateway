@@ -11,8 +11,9 @@ const server = setupServer(
         id: 1,
         name: "OpenAI",
         protocol: "openai",
-        base_url: "https://api.openai.com",
-        created_at: "2025-01-01T00:00:00Z",
+        baseUrl: "https://api.openai.com",
+        apiKey: "sk-test",
+        createdAt: "2025-01-01T00:00:00Z",
       },
     ])
   ),

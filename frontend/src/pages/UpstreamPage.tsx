@@ -38,7 +38,12 @@ const UpstreamPage = () => {
 
   const openEdit = (record: Upstream) => {
     setEditingRecord(record);
-    form.setFieldsValue(record);
+    form.setFieldsValue({
+      name: record.name,
+      protocol: record.protocol,
+      base_url: record.baseUrl,
+      api_key: record.apiKey || "",
+    });
     setModalVisible(true);
   };
 
@@ -72,9 +77,9 @@ const UpstreamPage = () => {
   const columns: ColumnsType<Upstream> = [
     { title: '名称', dataIndex: 'name' },
     { title: '协议类型', dataIndex: 'protocol' },
-    { title: 'API 地址', dataIndex: 'base_url', ellipsis: true },
-    { title: 'API Key', dataIndex: 'api_key', ellipsis: true, render: () => '***' },
-    { title: '创建时间', dataIndex: 'created_at', render: (v: string) => new Date(v).toLocaleString() },
+    { title: 'API 地址', dataIndex: 'baseUrl', ellipsis: true },
+    { title: 'API Key', dataIndex: 'apiKey', ellipsis: true, render: () => '***' },
+    { title: '创建时间', dataIndex: 'createdAt', render: (v: string) => new Date(v).toLocaleString() },
     {
       title: '操作',
       render: (_, record) => (

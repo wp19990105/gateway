@@ -6,9 +6,9 @@ export interface Upstream {
   id: number;
   name: string;
   protocol: Protocol;
-  base_url: string;
-  api_key?: string;
-  created_at: string;
+  baseUrl: string;
+  apiKey?: string;
+  createdAt: string;
 }
 
 export type CreateUpstreamPayload = {
@@ -27,11 +27,11 @@ export type AuthMode = 'fixed' | 'passthrough';
 export interface Instance {
   id: number;
   name: string;
-  upstream_id: number;
-  auth_mode: AuthMode;
-  path_prefix: string;
+  upstreamId: number;
+  authMode: AuthMode;
+  pathPrefix: string;
   enabled: boolean;
-  created_at: string;
+  createdAt: string;
 }
 
 export type CreateInstancePayload = {
