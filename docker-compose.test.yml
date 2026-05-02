@@ -10,7 +10,7 @@ services:
     restart: "no"
 
   test-clickhouse:
-    image: clickhouse/clickhouse-server:25.4-alpine
+    image: clickhouse/clickhouse-server:26.3-alpine
     environment:
       CLICKHOUSE_USER: test
       CLICKHOUSE_PASSWORD: test
