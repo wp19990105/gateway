@@ -6,6 +6,7 @@
     "strict": true,
     "noEmit": false,
     "outDir": "dist",
+    "rootDir": "src",
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
