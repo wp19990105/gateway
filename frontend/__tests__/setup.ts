@@ -8,3 +8,9 @@ Object.defineProperty(window, "matchMedia", {
     removeEventListener: () => {},
   }),
 });
+
+global.ResizeObserver = class ResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
