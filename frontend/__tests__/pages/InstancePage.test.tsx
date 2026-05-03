@@ -27,14 +27,6 @@ const server = setupServer(
 
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "bypass" });
-  Object.defineProperty(window, "matchMedia", {
-    value: (q: string) => ({
-      matches: false,
-      media: q,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }),
-  });
 });
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());

@@ -16,6 +16,8 @@ pnpm install
 pnpm run dev        # 开发服务器，端口 8000，tsx watch 热重载
 pnpm run build      # tsc 编译 TypeScript 到 dist/
 pnpm run start      # 生产启动，tsx 直接运行 src/index.ts
+pnpm run lint       # ESLint 检查
+pnpm run format     # Prettier 格式化
 ```
 
 ### 前端（React + Vite + TypeScript）

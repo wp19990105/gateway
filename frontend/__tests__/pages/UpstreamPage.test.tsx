@@ -26,17 +26,6 @@ beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-beforeAll(() => {
-  Object.defineProperty(window, "matchMedia", {
-    value: (q: string) => ({
-      matches: false,
-      media: q,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }),
-  });
-});
-
 describe("UpstreamPage", () => {
   it("renders the add button", async () => {
     render(<UpstreamPage />);

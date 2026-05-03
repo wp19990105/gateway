@@ -60,6 +60,11 @@ services:
         condition: service_healthy
       test-clickhouse:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/health | grep -q ok"]
+      interval: 10s
+      retries: 3
+      start_period: 10s
     restart: "no"
 
   frontend:
@@ -69,7 +74,13 @@ services:
     ports:
       - "3000:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/"]
+      interval: 10s
+      retries: 3
+      start_period: 5s
     restart: "no"
 
   playwright:
@@ -85,9 +96,9 @@ services:
       mock-upstream:
         condition: service_healthy
       backend:
-        condition: service_started
+        condition: service_healthy
       frontend:
-        condition: service_started
+        condition: service_healthy
     restart: "no"
 
 networks:

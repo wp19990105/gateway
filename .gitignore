@@ -24,3 +24,25 @@ Thumbs.db
 # E2E tests
 e2e/node_modules/
 e2e/test-results/
+
+# Logs
+*.log
+build.log
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# TypeScript incremental build
+*.tsbuildinfo
+
+# Local environment overrides
+.env.local
+.env.*.local
+
+# Package manager cache
+.cache/
+.pnpm-store/
+
+# IDE
+.vscode/
