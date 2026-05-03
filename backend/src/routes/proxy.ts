@@ -7,12 +7,15 @@ import type { LogData } from "../clickhouse.js";
 import settings from "../config.js";
 
 export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
-  // Capture raw body as Buffer for proxy forwarding
-  fastify.addContentTypeParser("*", (_req, payload, done) => {
-    const chunks: Buffer[] = [];
-    payload.on("data", (chunk: Buffer) => chunks.push(chunk));
-    payload.on("end", () => done(null, Buffer.concat(chunks)));
-    payload.on("error", (err: Error) => done(err));
+  // Capture raw body as Buffer for proxy forwarding.
+  // Fastify 5 built-in parsers run before catch-all (*), so we must override
+  // application/json explicitly to prevent body from being parsed as JSON object.
+  const rawBufferOpts = { parseAs: "buffer" as const };
+  fastify.addContentTypeParser("application/json", rawBufferOpts, (_req, body, done) => {
+    done(null, body as Buffer);
+  });
+  fastify.addContentTypeParser("*", rawBufferOpts, (_req, body, done) => {
+    done(null, body as Buffer);
   });
 
   fastify.route({

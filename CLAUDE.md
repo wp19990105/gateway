@@ -59,6 +59,31 @@ docker compose -f docker-compose.test.yml down
 
 **测试数据库**：`docker-compose.test.yml` 启动专用 test-postgres（端口 5433）和 test-clickhouse（端口 8124），与开发数据库隔离。vitest 配置通过 `env` 覆盖 `config.ts` 的连接参数指向测试库。
 
+### E2E 测试（Playwright）
+
+```bash
+# 完整 CI 运行（构建、启动所有服务、运行测试、退出）
+docker compose -f docker-compose.e2e.yml up --build --abort-on-container-exit --exit-code-from playwright
+
+# 仅运行 API 测试（37 个用例）
+docker compose -f docker-compose.e2e.yml run --rm playwright npx playwright test --project=api
+
+# 仅运行 UI 测试（15 个用例）
+docker compose -f docker-compose.e2e.yml run --rm playwright npx playwright test --project=ui
+
+# 清理
+docker compose -f docker-compose.e2e.yml down -v
+```
+
+**E2E 架构**：`docker-compose.e2e.yml` 启动 6 个服务：
+- `test-postgres`、`test-clickhouse` — 隔离的测试数据库
+- `mock-upstream` — 模拟上游 LLM 服务器（端口 8090），支持控制 API 配置响应
+- `backend` — 指向测试数据库和 mock-upstream
+- `frontend` — nginx 生产构建
+- `playwright` — 官方 Playwright Docker 镜像，执行测试
+
+**数据隔离**：每个测试 `describe` 的 `beforeEach` 执行 `resetAll()` 清空 Postgres 和 ClickHouse，并通过 admin API 创建测试数据（不直接插入 DB）。
+
 ## 架构
 
 ```
