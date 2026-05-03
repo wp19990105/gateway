@@ -1,6 +1,10 @@
+name: gateway-test
+
 services:
   test-postgres:
     image: postgres:16-alpine
+    networks:
+      - test-net
     environment:
       POSTGRES_USER: test
       POSTGRES_PASSWORD: test
@@ -11,6 +15,8 @@ services:
 
   test-clickhouse:
     image: clickhouse/clickhouse-server:26.3-alpine
+    networks:
+      - test-net
     environment:
       CLICKHOUSE_USER: test
       CLICKHOUSE_PASSWORD: test
@@ -19,3 +25,7 @@ services:
       - "8124:8123"
       - "9001:9000"
     restart: "no"
+
+networks:
+  test-net:
+    name: test-net

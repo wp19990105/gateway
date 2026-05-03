@@ -1,6 +1,10 @@
+name: gateway
+
 services:
   postgres:
     image: postgres:16-alpine
+    networks:
+      - gateway-net
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -15,6 +19,8 @@ services:
 
   clickhouse:
     image: clickhouse/clickhouse-server:26.3-alpine
+    networks:
+      - gateway-net
     environment:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
@@ -31,6 +37,8 @@ services:
 
   backend:
     build: ./backend
+    networks:
+      - gateway-net
     environment:
       POSTGRES_HOST: ${BACKEND_POSTGRES_HOST}
       POSTGRES_PORT: ${BACKEND_POSTGRES_PORT}
@@ -52,6 +60,8 @@ services:
 
   frontend:
     build: ./frontend
+    networks:
+      - gateway-net
     ports:
       - "80:80"
     depends_on:
@@ -61,3 +71,7 @@ services:
 volumes:
   postgres_data:
   clickhouse_data:
+
+networks:
+  gateway-net:
+    name: gateway-net

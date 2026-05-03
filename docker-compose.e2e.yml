@@ -1,6 +1,10 @@
+name: gateway-e2e
+
 services:
   test-postgres:
     image: postgres:16-alpine
+    networks:
+      - e2e-net
     environment:
       POSTGRES_USER: test
       POSTGRES_PASSWORD: test
@@ -13,6 +17,8 @@ services:
 
   test-clickhouse:
     image: clickhouse/clickhouse-server:26.3-alpine
+    networks:
+      - e2e-net
     environment:
       CLICKHOUSE_USER: test
       CLICKHOUSE_PASSWORD: test
@@ -25,6 +31,8 @@ services:
 
   mock-upstream:
     build: ./e2e/mock-upstream
+    networks:
+      - e2e-net
     restart: "no"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/__control/health"]
@@ -33,6 +41,8 @@ services:
 
   backend:
     build: ./backend
+    networks:
+      - e2e-net
     environment:
       POSTGRES_HOST: test-postgres
       POSTGRES_PORT: 5432
@@ -54,6 +64,8 @@ services:
 
   frontend:
     build: ./frontend
+    networks:
+      - e2e-net
     ports:
       - "3000:80"
     depends_on:
@@ -62,6 +74,8 @@ services:
 
   playwright:
     build: ./e2e
+    networks:
+      - e2e-net
     environment:
       API_BASE_URL: http://backend:8000
       UI_BASE_URL: http://frontend:80
@@ -75,3 +89,7 @@ services:
       frontend:
         condition: service_started
     restart: "no"
+
+networks:
+  e2e-net:
+    name: e2e-net
