@@ -55,6 +55,13 @@ export interface LogEntry {
   request_body: string;
   response_body: string;
   error_msg: string | null;
+  caller_request_headers: string;
+  request_headers: string;
+  response_headers: string;
+  caller_request_line: string;
+  upstream_request_line: string;
+  upstream_response_line: string;
+  caller_response_line: string;
 }
 
 export interface LogsResponse {
@@ -66,6 +73,6 @@ export interface LogFilters {
   start_time: Date | null;
   end_time: Date | null;
   status_code: number | undefined;
-  instance_id: number | undefined;
+  instance_id: string | undefined;
   path_search: string;
 }

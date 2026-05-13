@@ -30,10 +30,31 @@ export async function initClickHouse(): Promise<void> {
         client_ip String,
         error_msg String,
         request_headers String,
-        response_headers String
+        caller_request_headers String,
+        response_headers String,
+        caller_request_line String,
+        upstream_request_line String,
+        upstream_response_line String,
+        caller_response_line String
       ) ENGINE = MergeTree()
       ORDER BY (timestamp, instance_id)
     `,
+  });
+
+  await client.command({
+    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS caller_request_headers String`,
+  });
+  await client.command({
+    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS caller_request_line String`,
+  });
+  await client.command({
+    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS upstream_request_line String`,
+  });
+  await client.command({
+    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS upstream_response_line String`,
+  });
+  await client.command({
+    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS caller_response_line String`,
   });
 }
 
@@ -73,7 +94,12 @@ export interface LogData {
   client_ip: string;
   error_msg: string;
   request_headers: string;
+  caller_request_headers: string;
   response_headers: string;
+  caller_request_line: string;
+  upstream_request_line: string;
+  upstream_response_line: string;
+  caller_response_line: string;
 }
 
 export async function insertLog(logData: LogData, logger?: { error: (msg: string, err: unknown) => void }): Promise<void> {
@@ -95,7 +121,12 @@ export async function insertLog(logData: LogData, logger?: { error: (msg: string
           client_ip: logData.client_ip,
           error_msg: logData.error_msg,
           request_headers: logData.request_headers,
+          caller_request_headers: logData.caller_request_headers,
           response_headers: logData.response_headers,
+          caller_request_line: logData.caller_request_line,
+          upstream_request_line: logData.upstream_request_line,
+          upstream_response_line: logData.upstream_response_line,
+          caller_response_line: logData.caller_response_line,
         },
       ],
       format: "JSONEachRow",

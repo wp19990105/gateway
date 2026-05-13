@@ -50,7 +50,7 @@ export interface GetLogsParams {
   start_time: string | null;
   end_time: string | null;
   status_code: number | undefined;
-  instance_id: number | undefined;
+  instance_id: string | undefined;
   path_search: string | undefined;
 }
 

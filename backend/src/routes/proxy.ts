@@ -33,6 +33,8 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
         (request.headers["x-real-ip"] as string) ||
         request.ip;
 
+      const callerRequestLine = `${request.method} ${request.url} HTTP/1.1`;
+
       // Look up instance with upstream via JOIN
       const rows = await db
         .select()
@@ -55,7 +57,12 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           client_ip: clientIp,
           error_msg: "Instance not found or disabled",
           request_headers: JSON.stringify(request.headers),
+          caller_request_headers: JSON.stringify(request.headers),
           response_headers: "{}",
+          caller_request_line: callerRequestLine,
+          upstream_request_line: "",
+          upstream_response_line: "",
+          caller_response_line: "",
         };
         await insertLog(logEntry, fastify.log);
         return reply.status(502).send({ detail: "Instance not found or disabled" });
@@ -70,6 +77,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
         ? request.url.substring(request.url.indexOf("?"))
         : "";
       const targetUrl = `${baseUrl}/${remainingPath}${queryPart}`;
+      const upstreamRequestLine = `${request.method} ${targetUrl} HTTP/1.1`;
 
       // Build forward headers
       const reqHeaders: Record<string, string> = {};
@@ -78,6 +86,9 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           reqHeaders[key] = Array.isArray(value) ? value.join(", ") : value;
         }
       }
+
+      // Capture original caller headers before auth modification
+      const callerReqHeadersStr = JSON.stringify(reqHeaders);
 
       // Handle auth mode
       if (instance.authMode === "fixed") {
@@ -138,6 +149,8 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
 
             const latencyMs = Date.now() - startTime;
             const responseBodyStr = Buffer.concat(chunks).toString("utf-8");
+            const upstreamResponseLine = `HTTP/1.1 ${upstreamResponse.status} ${upstreamResponse.statusText}`;
+            const callerResponseLine = upstreamResponseLine;
             insertLog({
               timestamp: new Date(),
               instance_id: instanceId,
@@ -151,7 +164,12 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
               client_ip: clientIp,
               error_msg: "",
               request_headers: reqHeadersStr,
+              caller_request_headers: callerReqHeadersStr,
               response_headers: JSON.stringify(resHeaders),
+              caller_request_line: callerRequestLine,
+              upstream_request_line: upstreamRequestLine,
+              upstream_response_line: upstreamResponseLine,
+              caller_response_line: callerResponseLine,
             }, fastify.log).catch((err) => fastify.log.error("Stream log error:", err));
           }
           return;
@@ -171,6 +189,8 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
         }
 
         const latencyMs = Date.now() - startTime;
+        const upstreamResponseLine = `HTTP/1.1 ${upstreamResponse.status} ${upstreamResponse.statusText}`;
+        const callerResponseLine = upstreamResponseLine;
 
         await insertLog({
           timestamp: new Date(),
@@ -185,7 +205,12 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           client_ip: clientIp,
           error_msg: "",
           request_headers: reqHeadersStr,
+          caller_request_headers: callerReqHeadersStr,
           response_headers: JSON.stringify(resHeaders),
+          caller_request_line: callerRequestLine,
+          upstream_request_line: upstreamRequestLine,
+          upstream_response_line: upstreamResponseLine,
+          caller_response_line: callerResponseLine,
         }, fastify.log);
 
         return reply
@@ -213,7 +238,12 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           client_ip: clientIp,
           error_msg: errorMsg,
           request_headers: reqHeadersStr,
+          caller_request_headers: callerReqHeadersStr,
           response_headers: "{}",
+          caller_request_line: callerRequestLine,
+          upstream_request_line: upstreamRequestLine,
+          upstream_response_line: "",
+          caller_response_line: "",
         }, fastify.log);
 
         return reply.status(statusCode).send({ detail: errorMsg });
