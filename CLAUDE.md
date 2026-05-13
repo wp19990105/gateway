@@ -39,7 +39,7 @@ docker compose up -d --build      # 重新构建并启动
 docker compose logs -f backend    # 查看后端日志
 ```
 
-### 测试
+### 单元测试
 
 ```bash
 # 启动测试数据库（首次运行或之前已 docker compose down）

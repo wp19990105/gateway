@@ -39,7 +39,7 @@ test.describe("Instance Page UI", () => {
   test("page renders with table and create button", async ({ page }) => {
     await page.goto("/instances");
     await page.waitForSelector(".ant-table");
-    await expect(page.getByText("网关实例管理")).toBeVisible();
+    await expect(page.getByText("网关实例")).toBeVisible();
     await expect(page.getByRole("button", { name: "创建网关实例" })).toBeVisible();
   });
 

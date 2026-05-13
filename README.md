@@ -16,11 +16,14 @@
 | 层级 | 技术 |
 |------|------|
 | 后端框架 | Fastify 5 + TypeScript |
-| 前端框架 | React 18 + Vite + TypeScript |
-| UI 组件库 | Ant Design 5 |
+| 前端框架 | React 19 + Vite + TypeScript |
+| UI 组件库 | Ant Design 6 |
 | ORM | Drizzle ORM |
 | 运营数据库 | PostgreSQL 16 |
 | 日志数据库 | ClickHouse |
+| 单元测试 | Vitest |
+| E2E 测试 | Playwright |
+| 代码规范 | ESLint + Prettier |
 | 部署 | Docker Compose + Nginx |
 
 ## 快速开始
@@ -63,6 +66,56 @@ pnpm run dev
 ```
 
 前端开发服务器会将 `/api` 和 `/gateway` 请求代理到 `localhost:8000`。
+
+**运行测试**：
+
+```bash
+# 启动测试数据库
+docker compose -f docker-compose.test.yml up -d
+
+# 后端测试
+cd backend
+pnpm run test           # 单次运行
+pnpm run test:watch     # watch 模式
+
+# 前端测试
+cd frontend
+pnpm run test           # 单次运行
+pnpm run test:watch     # watch 模式
+
+# 关闭测试数据库
+docker compose -f docker-compose.test.yml down
+```
+
+**代码检查与格式化**：
+
+```bash
+# 后端
+cd backend
+pnpm run lint           # ESLint 检查
+pnpm run format         # Prettier 格式化
+
+# 前端
+cd frontend
+pnpm run lint           # ESLint 检查
+pnpm run format         # Prettier 格式化
+```
+
+**E2E 测试**（Playwright）：
+
+```bash
+# 完整运行（构建、启动所有服务、运行测试）
+docker compose -f docker-compose.e2e.yml up --build --abort-on-container-exit --exit-code-from playwright
+
+# 仅运行 API 测试
+docker compose -f docker-compose.e2e.yml run --rm playwright npx playwright test --project=api
+
+# 仅运行 UI 测试
+docker compose -f docker-compose.e2e.yml run --rm playwright npx playwright test --project=ui
+
+# 清理
+docker compose -f docker-compose.e2e.yml down -v
+```
 
 ## 架构
 
@@ -164,7 +217,14 @@ gateway/
 │   │   ├── index.ts              # Fastify 入口
 │   │   ├── schema.ts             # 数据库表定义
 │   │   └── validation.ts         # Zod 校验
+│   ├── __tests__/                # 后端测试
+│   │   ├── routes/
+│   │   │   ├── admin.test.ts
+│   │   │   └── proxy.test.ts
+│   │   ├── helpers.ts
+│   │   └── setup.ts
 │   ├── Dockerfile
+│   ├── eslint.config.js          # ESLint 配置
 │   ├── package.json
 │   └── tsconfig.json
 ├── frontend/
@@ -179,11 +239,25 @@ gateway/
 │   │   │   └── index.ts          # TypeScript 类型定义
 │   │   ├── App.tsx               # 根组件和路由
 │   │   └── index.tsx             # React 入口
+│   ├── __tests__/                # 前端测试
 │   ├── Dockerfile
 │   ├── nginx.conf                # 生产环境 Nginx 配置
+│   ├── eslint.config.js          # ESLint 配置
+│   ├── vitest.config.ts          # Vitest 配置
 │   ├── package.json
 │   └── vite.config.js
+├── e2e/                          # Playwright E2E 测试
+│   ├── tests/
+│   │   ├── api/                  # API 测试用例
+│   │   └── ui/                   # UI 测试用例
+│   ├── helpers/                  # 测试辅助工具
+│   ├── fixtures/                 # 测试数据
+│   ├── mock-upstream/            # 模拟上游服务器
+│   └── playwright.config.ts
+├── docs/                         # 项目文档
 ├── .env.example                  # 环境变量模板
 ├── docker-compose.yml            # Docker Compose 编排
+├── docker-compose.test.yml       # 测试数据库编排
+├── docker-compose.e2e.yml        # E2E 测试编排
 └── CLAUDE.md                     # AI 助手指南
 ```

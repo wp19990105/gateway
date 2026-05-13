@@ -31,7 +31,7 @@ export const gatewayInstance = pgTable("gateway_instance", {
     .references(() => upstreamLLM.id, { onDelete: "cascade" })
     .notNull(),
   authMode: varchar("auth_mode", { length: 20 }).notNull(),
-  enabled: boolean("enabled").default(true),
+  enabled: boolean("enabled").notNull().$defaultFn(() => true),
   pathPrefix: varchar("path_prefix")
     .unique()
     .$defaultFn(() => crypto.randomUUID()),

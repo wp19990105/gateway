@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Table, Button, Modal, Form, Input, Select, Space, message, Popconfirm, Tooltip } from 'antd';
-import { CopyOutlined } from '@ant-design/icons';
+import { Table, Button, Modal, Form, Input, Select, Space, message, Popconfirm, Tooltip, Drawer, Typography } from 'antd';
+import { CopyOutlined, BugOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { getInstances, createInstance, updateInstance, deleteInstance } from '../services/api';
 import { getUpstreams } from '../services/api';
 import type { Instance, Upstream } from '../types';
-
-const { Option } = Select;
 
 interface InstanceFormValues {
   name: string;
@@ -20,6 +18,8 @@ const InstancePage = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingRecord, setEditingRecord] = useState<Instance | null>(null);
   const [form] = Form.useForm<InstanceFormValues>();
+  const [debugDrawerOpen, setDebugDrawerOpen] = useState(false);
+  const [debugInstance, setDebugInstance] = useState<Instance | null>(null);
 
   const fetchData = async () => {
     try {
@@ -79,10 +79,42 @@ const InstancePage = () => {
   const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      message.success("已复制地址");
+      message.success("已复制");
     } catch {
       message.error("复制失败，请手动复制");
     }
+  };
+
+  const getUpstream = (instance: Instance) => upstreams.find(u => u.id === instance.upstreamId);
+
+  const buildGatewayUrl = (instance: Instance) =>
+    `${window.location.origin}/gateway/${instance.pathPrefix}/`;
+
+  const buildCurlCommand = (instance: Instance) => {
+    const upstream = getUpstream(instance);
+    const url = buildGatewayUrl(instance);
+    if (upstream?.protocol === 'anthropic') {
+      return `curl ${url}v1/messages \\
+  -H "Content-Type: application/json" \\
+  -H "x-api-key: YOUR_API_KEY" \\
+  -d '{
+    "model": "claude-sonnet-4-6",
+    "max_tokens": 1024,
+    "messages": [{"role": "user", "content": "Hello"}]
+  }'`;
+    }
+    return `curl ${url}v1/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer YOUR_API_KEY" \\
+  -d '{
+    "model": "gpt-4",
+    "messages": [{"role": "user", "content": "Hello"}]
+  }'`;
+  };
+
+  const openDebugDrawer = (record: Instance) => {
+    setDebugInstance(record);
+    setDebugDrawerOpen(true);
   };
 
   const columns: ColumnsType<Instance> = [
@@ -107,6 +139,7 @@ const InstancePage = () => {
       title: '操作',
       render: (_, record) => (
         <Space>
+          <Button size="small" icon={<BugOutlined />} onClick={() => openDebugDrawer(record)}>调试</Button>
           <Button size="small" onClick={() => openEdit(record)}>编辑</Button>
           <Popconfirm title="确定删除?" onConfirm={() => handleDelete(record.id)}>
             <Button size="small" danger>删除</Button>
@@ -131,20 +164,44 @@ const InstancePage = () => {
             <Input />
           </Form.Item>
           <Form.Item name="upstream_id" label="关联上游 LLM" rules={[{ required: true }]}>
-            <Select placeholder="选择上游">
-              {upstreams.map(u => (
-                <Option key={u.id} value={u.id}>{u.name} ({u.protocol})</Option>
-              ))}
-            </Select>
+            <Select
+              placeholder="选择上游"
+              options={upstreams.map(u => ({ value: u.id, label: `${u.name} (${u.protocol})` }))}
+            />
           </Form.Item>
           <Form.Item name="auth_mode" label="认证方式" rules={[{ required: true }]}>
-            <Select>
-              <Option value="fixed">fixed - 使用上游 API Key</Option>
-              <Option value="passthrough">passthrough - 透传客户端 Key</Option>
-            </Select>
+            <Select
+              options={[
+                { value: 'fixed', label: 'fixed - 使用上游 API Key' },
+                { value: 'passthrough', label: 'passthrough - 透传客户端 Key' },
+              ]}
+            />
           </Form.Item>
         </Form>
       </Modal>
+      <Drawer
+        title="对接调试"
+        open={debugDrawerOpen}
+        onClose={() => setDebugDrawerOpen(false)}
+        size="large"
+      >
+        {debugInstance && (
+          <div>
+            <Typography.Title level={5}>Base URL</Typography.Title>
+            <Typography.Paragraph copyable={{ text: buildGatewayUrl(debugInstance) }}>
+              <pre style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
+                {buildGatewayUrl(debugInstance)}
+              </pre>
+            </Typography.Paragraph>
+            <Typography.Title level={5} style={{ marginTop: 24 }}>cURL 示例</Typography.Title>
+            <Typography.Paragraph copyable={{ text: buildCurlCommand(debugInstance) }}>
+              <pre style={{ background: '#2d2d2d', color: '#d4d4d4', padding: 12, borderRadius: 4, overflow: 'auto' }}>
+                {buildCurlCommand(debugInstance)}
+              </pre>
+            </Typography.Paragraph>
+          </div>
+        )}
+      </Drawer>
     </div>
   );
 };

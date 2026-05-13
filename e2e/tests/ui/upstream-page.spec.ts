@@ -21,7 +21,7 @@ test.describe("Upstream Page UI", () => {
   });
 
   test("page renders table and create button", async ({ page }) => {
-    await expect(page.getByText("上游 LLM 配置")).toBeVisible();
+    await expect(page.getByText("LLM管理")).toBeVisible();
     await expect(page.getByRole("button", { name: "添加上游 LLM" })).toBeVisible();
   });
 
