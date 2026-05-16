@@ -189,7 +189,26 @@ export async function queryLogs(params: LogQueryParams) {
   const offset = (params.page - 1) * params.page_size;
   const dataResult = await ch.query({
     query: `
-      SELECT * FROM request_log
+      SELECT
+        formatDateTime(timestamp, '%FT%T.%fZ') as timestamp,
+        instance_id,
+        upstream_name,
+        method,
+        path,
+        request_body,
+        response_body,
+        status_code,
+        latency_ms,
+        client_ip,
+        error_msg,
+        request_headers,
+        caller_request_headers,
+        response_headers,
+        caller_request_line,
+        upstream_request_line,
+        upstream_response_line,
+        caller_response_line
+      FROM request_log
       WHERE ${whereClause}
       ORDER BY timestamp DESC
       LIMIT ${params.page_size} OFFSET ${offset}
