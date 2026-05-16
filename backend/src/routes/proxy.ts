@@ -92,7 +92,11 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
 
       // Handle auth mode
       if (instance.authMode === "fixed") {
-        reqHeaders["authorization"] = `Bearer ${upstream.apiKey}`;
+        if (upstream.protocol === "anthropic") {
+          reqHeaders["x-api-key"] = upstream.apiKey;
+        } else {
+          reqHeaders["authorization"] = `Bearer ${upstream.apiKey}`;
+        }
       }
 
       const reqHeadersStr = JSON.stringify(reqHeaders);

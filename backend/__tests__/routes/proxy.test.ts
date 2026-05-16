@@ -67,8 +67,7 @@ describe("Proxy routes", () => {
   });
 
   describe("auth_mode: fixed", () => {
-    it("replaces Authorization header with upstream api_key", async () => {
-      // Insert upstream and instance
+    it("replaces Authorization header with upstream api_key for openai protocol", async () => {
       const [up] = await db
         .insert(upstreamLLM)
         .values({
@@ -89,7 +88,6 @@ describe("Proxy routes", () => {
         })
         .returning();
 
-      // Mock upstream response
       const scope = nock("https://api.openai.com")
         .post("/v1/chat/completions")
         .matchHeader("authorization", "Bearer sk-upstream-key")
@@ -104,6 +102,43 @@ describe("Proxy routes", () => {
 
       expect(res.statusCode).toBe(200);
       expect(res.json()).toHaveProperty("choices");
+      expect(scope.isDone()).toBe(true);
+    });
+
+    it("sets x-api-key header for anthropic protocol in fixed mode", async () => {
+      const [up] = await db
+        .insert(upstreamLLM)
+        .values({
+          name: "Fixed Anthropic Upstream",
+          protocol: "anthropic",
+          baseUrl: "https://api.anthropic.com",
+          apiKey: "sk-ant-upstream-key",
+        })
+        .returning();
+
+      const [inst] = await db
+        .insert(gatewayInstance)
+        .values({
+          name: "Fixed Anthropic Instance",
+          upstreamId: up.id,
+          authMode: "fixed",
+          enabled: true,
+        })
+        .returning();
+
+      const scope = nock("https://api.anthropic.com")
+        .post("/v1/messages")
+        .matchHeader("x-api-key", "sk-ant-upstream-key")
+        .reply(200, { content: [{ text: "hello" }] });
+
+      const res = await app.inject({
+        method: "POST",
+        url: `/gateway/${inst.pathPrefix}/v1/messages`,
+        headers: { "x-api-key": "client-key-should-be-replaced" },
+        payload: { model: "claude-3", max_tokens: 100, messages: [{ role: "user", content: "hi" }] },
+      });
+
+      expect(res.statusCode).toBe(200);
       expect(scope.isDone()).toBe(true);
     });
   });
