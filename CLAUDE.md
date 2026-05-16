@@ -130,8 +130,9 @@ backend:8000 → Fastify
 
 ### 代理认证模式（`auth_mode`）
 
-- `fixed`：网关用数据库中存储的 `upstream.api_key` 替换请求的 `Authorization` 头
-- `passthrough`：原样转发客户端的 `Authorization` 头到上游
+- `fixed`：网关用数据库中存储的 `upstream.api_key` 替换请求的 `Authorization` 或`x-api-key` 头。根据上游的 protocol 字段区分，openai 协议则替换`Authorization`，anthropic 协议则替换`x-api-key`
+- `passthrough`：原样转发客户端的 `Authorization`或`x-api-key` 头到上游
+
 
 ## 重要注意事项
 
