@@ -43,10 +43,11 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
         .where(eq(gatewayInstance.pathPrefix, instanceId));
 
       const row = rows[0];
-      if (!row || !row.gateway_instance.enabled) {
+      if (!row) {
         const logEntry: LogData = {
           timestamp: new Date(),
           instance_id: instanceId,
+          instance_name: "",
           upstream_name: "",
           method: request.method,
           path: request.url,
@@ -55,7 +56,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           status_code: 502,
           latency_ms: Date.now() - startTime,
           client_ip: clientIp,
-          error_msg: "Instance not found or disabled",
+          error_msg: "Instance not found",
           request_headers: JSON.stringify(request.headers),
           caller_request_headers: JSON.stringify(request.headers),
           response_headers: "{}",
@@ -65,7 +66,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           caller_response_line: "",
         };
         await insertLog(logEntry, fastify.log);
-        return reply.status(502).send({ detail: "Instance not found or disabled" });
+        return reply.status(502).send({ detail: "Instance not found" });
       }
 
       const instance = row.gateway_instance;
@@ -158,6 +159,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
             insertLog({
               timestamp: new Date(),
               instance_id: instanceId,
+              instance_name: instance.name,
               upstream_name: upstream.name,
               method: request.method,
               path: request.url,
@@ -199,6 +201,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
         await insertLog({
           timestamp: new Date(),
           instance_id: instanceId,
+          instance_name: instance.name,
           upstream_name: upstream.name,
           method: request.method,
           path: request.url,
@@ -223,15 +226,21 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           .send(responseBuffer);
       } catch (err) {
         const isTimeout = err instanceof DOMException && err.name === "TimeoutError";
+        const causeMsg =
+          !isTimeout && err instanceof Error && err.cause
+            ? ` (cause: ${(err.cause as Error).message || err.cause})`
+            : "";
         const errorMsg =
-          isTimeout ? "Upstream request timeout" :
-          err instanceof Error ? err.message : "Unknown error";
+          isTimeout ? `Upstream request timeout (${targetUrl})` :
+          err instanceof Error ? `${err.message} (${targetUrl})${causeMsg}` :
+          `Unknown error (${targetUrl})`;
         const statusCode = isTimeout ? 504 : 502;
         const latencyMs = Date.now() - startTime;
 
         await insertLog({
           timestamp: new Date(),
           instance_id: instanceId,
+          instance_name: instance.name,
           upstream_name: upstream.name,
           method: request.method,
           path: request.url,

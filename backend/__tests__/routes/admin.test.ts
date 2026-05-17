@@ -1,12 +1,14 @@
 import { db } from "../../src/db.js";
 import { upstreamLLM, gatewayInstance } from "../../src/schema.js";
-import { buildAdminApp } from "../helpers.js";
+import { buildAdminApp, clearClickHouse } from "../helpers.js";
+import { insertLog, type LogData } from "../../src/clickhouse.js";
 import type { FastifyInstance } from "fastify";
 
 let app: FastifyInstance;
 
 beforeAll(async () => {
   app = await buildAdminApp();
+  await clearClickHouse();
 });
 
 afterAll(async () => {
@@ -16,6 +18,10 @@ afterAll(async () => {
 afterEach(async () => {
   await db.delete(gatewayInstance);
   await db.delete(upstreamLLM);
+});
+
+afterEach(async () => {
+  await clearClickHouse();
 });
 
 describe("Upstream CRUD", () => {
@@ -268,10 +274,9 @@ describe("Instance CRUD", () => {
       const res = await app.inject({
         method: "PUT",
         url: `/api/admin/instances/${created.id}`,
-        payload: { enabled: false, name: "Updated" },
+        payload: { name: "Updated" },
       });
       expect(res.statusCode).toBe(200);
-      expect(res.json().enabled).toBe(false);
       expect(res.json().name).toBe("Updated");
     });
   });
@@ -294,6 +299,306 @@ describe("Instance CRUD", () => {
         url: `/api/admin/instances/${created.id}`,
       });
       expect(res.statusCode).toBe(204);
+    });
+  });
+});
+
+// ========== Log query helpers ==========
+
+function makeLog(overrides: Partial<LogData> & { timestampOffsetMs?: number } = {}): LogData {
+  const { timestampOffsetMs, ...rest } = overrides;
+  const ts = new Date(Date.now() + (timestampOffsetMs ?? 0));
+  return {
+    timestamp: ts,
+    instance_id: "inst-001",
+    instance_name: "Test Instance",
+    upstream_name: "Test Upstream",
+    method: "POST",
+    path: "/v1/chat/completions",
+    request_body: '{"model":"gpt-4"}',
+    response_body: '{"choices":[{"message":{"content":"hello"}}]}',
+    status_code: 200,
+    latency_ms: 150,
+    client_ip: "127.0.0.1",
+    error_msg: "",
+    request_headers: '{"authorization":"Bearer sk-test"}',
+    caller_request_headers: '{"authorization":"Bearer sk-test"}',
+    response_headers: '{"content-type":"application/json"}',
+    caller_request_line: "POST /gateway/inst-001/v1/chat/completions HTTP/1.1",
+    upstream_request_line: "POST https://api.openai.com/v1/chat/completions HTTP/1.1",
+    upstream_response_line: "HTTP/1.1 200 OK",
+    caller_response_line: "HTTP/1.1 200 OK",
+    ...rest,
+  };
+}
+
+async function insertManyLogs(logs: LogData[]) {
+  for (const log of logs) {
+    await insertLog(log);
+  }
+}
+
+describe("GET /logs", () => {
+  describe("basic queries", () => {
+    it("returns empty results when no logs exist", async () => {
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.items).toEqual([]);
+      expect(body.total).toBe(0);
+      expect(body.page).toBe(1);
+      expect(body.page_size).toBe(20);
+    });
+
+    it("returns paginated results with default page and page_size", async () => {
+      await insertManyLogs([
+        makeLog({ instance_id: "inst-001", status_code: 200 }),
+        makeLog({ instance_id: "inst-002", status_code: 201 }),
+      ]);
+
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.total).toBe(2);
+      expect(body.items).toHaveLength(2);
+      expect(body.page).toBe(1);
+      expect(body.page_size).toBe(20);
+      expect(body.items[0].instance_id).toBe("inst-002");
+      expect(body.items[1].instance_id).toBe("inst-001");
+    });
+
+    it("returns correct page when using custom page and page_size", async () => {
+      const logs: LogData[] = [];
+      for (let i = 0; i < 5; i++) {
+        logs.push(makeLog({ instance_id: `inst-${i}`, timestampOffsetMs: i * 1000 }));
+      }
+      await insertManyLogs(logs);
+
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+        query: { page: "1", page_size: "2" },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.total).toBe(5);
+      expect(body.items).toHaveLength(2);
+      expect(body.page).toBe(1);
+      expect(body.page_size).toBe(2);
+    });
+
+    it("returns second page with correct items", async () => {
+      const logs: LogData[] = [];
+      for (let i = 0; i < 5; i++) {
+        logs.push(makeLog({ instance_id: `inst-${i}`, timestampOffsetMs: i * 1000 }));
+      }
+      await insertManyLogs(logs);
+
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+        query: { page: "2", page_size: "2" },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.total).toBe(5);
+      expect(body.items).toHaveLength(2);
+      expect(body.page).toBe(2);
+      expect(body.page_size).toBe(2);
+    });
+  });
+
+  describe("filtering", () => {
+    it("filters by start_time", async () => {
+      const now = Date.now();
+      await insertManyLogs([
+        makeLog({ timestamp: new Date(now - 2 * 3600_000), instance_id: "old" }),
+        makeLog({ timestamp: new Date(now - 10 * 60_000), instance_id: "recent" }),
+      ]);
+
+      const oneHourAgo = new Date(now - 3600_000).toISOString();
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+        query: { start_time: oneHourAgo },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.total).toBe(1);
+      expect(body.items[0].instance_id).toBe("recent");
+    });
+
+    it("filters by end_time", async () => {
+      const now = Date.now();
+      await insertManyLogs([
+        makeLog({ timestamp: new Date(now - 2 * 3600_000), instance_id: "old" }),
+        makeLog({ timestamp: new Date(now - 10 * 60_000), instance_id: "recent" }),
+      ]);
+
+      const oneHourAgo = new Date(now - 3600_000).toISOString();
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+        query: { end_time: oneHourAgo },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.total).toBe(1);
+      expect(body.items[0].instance_id).toBe("old");
+    });
+
+    it("filters by start_time and end_time together", async () => {
+      const now = Date.now();
+      await insertManyLogs([
+        makeLog({ timestamp: new Date(now - 3 * 3600_000), instance_id: "oldest" }),
+        makeLog({ timestamp: new Date(now - 90 * 60_000), instance_id: "middle" }),
+        makeLog({ timestamp: new Date(now - 10 * 60_000), instance_id: "newest" }),
+      ]);
+
+      const twoHoursAgo = new Date(now - 2 * 3600_000).toISOString();
+      const thirtyMinAgo = new Date(now - 30 * 60_000).toISOString();
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+        query: { start_time: twoHoursAgo, end_time: thirtyMinAgo },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.total).toBe(1);
+      expect(body.items[0].instance_id).toBe("middle");
+    });
+
+    it("filters by status_code", async () => {
+      await insertManyLogs([
+        makeLog({ instance_id: "ok-1", status_code: 200 }),
+        makeLog({ instance_id: "ok-2", status_code: 200 }),
+        makeLog({ instance_id: "err-1", status_code: 500 }),
+      ]);
+
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+        query: { status_code: "500" },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.total).toBe(1);
+      expect(body.items[0].instance_id).toBe("err-1");
+      expect(body.items[0].status_code).toBe(500);
+    });
+
+    it("filters by instance_id", async () => {
+      await insertManyLogs([
+        makeLog({ instance_id: "target-instance" }),
+        makeLog({ instance_id: "other-instance" }),
+        makeLog({ instance_id: "other-instance" }),
+      ]);
+
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+        query: { instance_id: "target-instance" },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.total).toBe(1);
+      expect(body.items[0].instance_id).toBe("target-instance");
+    });
+
+    it("filters by path_search", async () => {
+      await insertManyLogs([
+        makeLog({ path: "/v1/chat/completions" }),
+        makeLog({ path: "/v1/chat/completions" }),
+        makeLog({ path: "/v1/embeddings" }),
+      ]);
+
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+        query: { path_search: "embed" },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.total).toBe(1);
+      expect(body.items[0].path).toBe("/v1/embeddings");
+    });
+
+    it("combines multiple filters", async () => {
+      await insertManyLogs([
+        makeLog({ instance_id: "inst-a", status_code: 200, path: "/v1/chat" }),
+        makeLog({ instance_id: "inst-a", status_code: 500, path: "/v1/chat" }),
+        makeLog({ instance_id: "inst-b", status_code: 500, path: "/v1/chat" }),
+        makeLog({ instance_id: "inst-b", status_code: 500, path: "/v1/embeddings" }),
+      ]);
+
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+        query: { status_code: "500", instance_id: "inst-a" },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.total).toBe(1);
+      expect(body.items[0].instance_id).toBe("inst-a");
+      expect(body.items[0].status_code).toBe(500);
+    });
+
+    it("returns empty results when filters match nothing", async () => {
+      await insertManyLogs([
+        makeLog({ instance_id: "inst-1", status_code: 200 }),
+      ]);
+
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+        query: { status_code: "404" },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.total).toBe(0);
+      expect(body.items).toEqual([]);
+    });
+  });
+
+  describe("response fields", () => {
+    it("returns all expected log fields", async () => {
+      await insertLog(makeLog({ instance_id: "inst-full" }));
+
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/admin/logs",
+      });
+
+      expect(res.statusCode).toBe(200);
+      const item = res.json().items[0];
+      expect(item).toHaveProperty("timestamp");
+      expect(item).toHaveProperty("instance_id", "inst-full");
+      expect(item).toHaveProperty("upstream_name", "Test Upstream");
+      expect(item).toHaveProperty("method", "POST");
+      expect(item).toHaveProperty("path", "/v1/chat/completions");
+      expect(item).toHaveProperty("request_body");
+      expect(item).toHaveProperty("response_body");
+      expect(item).toHaveProperty("status_code", 200);
+      expect(item).toHaveProperty("latency_ms", 150);
+      expect(item).toHaveProperty("client_ip", "127.0.0.1");
     });
   });
 });

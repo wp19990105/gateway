@@ -1,0 +1,12 @@
+{
+  "token": {
+    "colorPrimary": "#4f46e5",
+    "colorInfo": "#4f46e5",
+    "colorSuccess": "#10b981",
+    "colorWarning": "#f59e0b",
+    "wireframe": false,
+    "borderRadius": 8,
+    "borderRadiusSM": 4,
+    "borderRadiusLG": 12
+  }
+}

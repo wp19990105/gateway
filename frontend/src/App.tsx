@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
-import { Layout, Menu, Breadcrumb, Avatar, Dropdown, Space } from 'antd';
+import { Layout, Menu, Breadcrumb, Avatar, Dropdown, Space, ConfigProvider } from 'antd';
 import {
   ApiOutlined,
   ClusterOutlined,
@@ -111,11 +111,26 @@ function AppLayout() {
   );
 }
 
+const themeConfig = {
+  token: {
+    colorPrimary: '#4f46e5',
+    colorInfo: '#4f46e5',
+    colorSuccess: '#10b981',
+    colorWarning: '#f59e0b',
+    wireframe: false,
+    borderRadius: 8,
+    borderRadiusSM: 4,
+    borderRadiusLG: 12,
+  },
+};
+
 function App() {
   return (
-    <BrowserRouter>
-      <AppLayout />
-    </BrowserRouter>
+    <ConfigProvider theme={themeConfig}>
+      <BrowserRouter>
+        <AppLayout />
+      </BrowserRouter>
+    </ConfigProvider>
   );
 }
 

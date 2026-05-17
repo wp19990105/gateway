@@ -16,6 +16,7 @@ pnpm install
 pnpm run dev        # 开发服务器，端口 8000，tsx watch 热重载
 pnpm run build      # tsc 编译 TypeScript 到 dist/
 pnpm run start      # 生产启动，tsx 直接运行 src/index.ts
+pnpm run db:generate  # 根据 schema.ts 变更生成 Drizzle Kit 迁移文件
 pnpm run lint       # ESLint 检查
 pnpm run format     # Prettier 格式化
 ```
@@ -105,7 +106,7 @@ backend:8000 → Fastify
 |---|---|
 | `index.ts` | Fastify 应用入口，生命周期管理 DB 初始化和 ClickHouse 连接 |
 | `config.ts` | 环境变量配置，从 `process.env` 读取 |
-| `db.ts` | pg Pool + Drizzle ORM 初始化，启动时 `CREATE TABLE IF NOT EXISTS` |
+| `db.ts` | pg Pool + Drizzle ORM 初始化，启动时自动运行 Drizzle Kit 迁移 |
 | `schema.ts` | Drizzle 表定义：`upstreamLLM`、`gatewayInstance` |
 | `validation.ts` | Zod 请求/响应校验 schema |
 | `routes/admin.ts` | Admin REST API（CRUD upstreams、instances、logs） |
@@ -134,12 +135,26 @@ backend:8000 → Fastify
 - `passthrough`：原样转发客户端的 `Authorization`或`x-api-key` 头到上游
 
 
+### 数据库迁移
+
+修改 `schema.ts` 后生成迁移文件：
+```bash
+cd backend
+pnpm run db:generate   # 根据 schema.ts 变更生成迁移 SQL
+```
+
+- 迁移文件在 `backend/drizzle/` 中，必须提交到 git
+- 启动时 `initDB()` 自动运行未执行的迁移
+- 永远不要手动编辑已提交的迁移文件
+- 初始迁移已添加 `IF NOT EXISTS`，安全适用于已有数据库
+
 ## 重要注意事项
 
 - **环境变量**：容器内环境变量名（`POSTGRES_HOST` 等）与 `config.ts` 中读取的 `process.env.POSTGRES_HOST` 严格一致。docker-compose.yml 通过 `.env` 中的 `BACKEND_*` 变量间接设置容器环境变量，这一映射关系保持不变。
 - **Admin API 无认证**：`/api/admin/*` 路由没有任何认证机制，仅依赖 CORS（allow_origins=["*"]）。
 - **前端 API base URL 硬编码**：`api.ts` 中 baseURL 写死为 `/api/admin`，依赖 Vite 开发代理或 nginx 生产代理转发到后端。
 - **Drizzle `$defaultFn`**：id、created_at、updated_at 的默认值在应用层生成（`$defaultFn`），而非依赖数据库 DEFAULT 约束。这是因为旧 Python SQLAlchemy 建表时也没有 DB 级默认值。不要改用 `defaultRandom()` 或 `defaultNow()`。
+- **数据库迁移**：使用 Drizzle Kit 管理 schema 变更。修改 `schema.ts` 后运行 `pnpm run db:generate` 生成迁移 SQL，提交到版本控制。启动时 `initDB()` 自动执行未应用的迁移。迁移文件在 `backend/drizzle/` 中。
 - **TypeScript 严格模式**：前后端 `tsconfig.json` 均启用 `strict: true`。前端 `noEmit: true`（由 Vite 处理编译），后端 `noEmit: false`（编译到 `dist/`，生产 Docker 用 `node dist/index.js` 运行）。开发时仍用 `tsx` 直接运行 `.ts` 文件。
 - **后端运行时**：开发使用 `tsx watch` 热重载。生产 Docker 使用两阶段构建，`tsc` 编译后 `node dist/index.js` 运行。
 - **ESLint + Prettier**：前端配置了 ESLint（`eslint.config.js`）和 Prettier（`.prettierrc`），`pnpm run lint` 检查，`pnpm run format` 格式化。`noUnusedLocals` 和 `noUnusedParameters` 已启用。

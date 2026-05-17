@@ -24,7 +24,6 @@ export const instanceUpdateSchema = z.object({
   name: z.string().max(200).optional(),
   upstream_id: z.string().uuid().optional(),
   auth_mode: z.enum(["fixed", "passthrough"]).optional(),
-  enabled: z.boolean().optional(),
 });
 
 export const logQuerySchema = z.object({

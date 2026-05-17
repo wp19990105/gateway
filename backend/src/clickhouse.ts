@@ -20,6 +20,7 @@ export async function initClickHouse(): Promise<void> {
       CREATE TABLE IF NOT EXISTS request_log (
         timestamp DateTime64(3),
         instance_id String,
+        instance_name String,
         upstream_name String,
         method String,
         path String,
@@ -56,6 +57,9 @@ export async function initClickHouse(): Promise<void> {
   await client.command({
     query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS caller_response_line String`,
   });
+  await client.command({
+    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS instance_name String`,
+  });
 }
 
 export function getClickHouseClient(): ClickHouseClient {
@@ -84,6 +88,7 @@ export async function pingClickHouse(): Promise<boolean> {
 export interface LogData {
   timestamp: Date;
   instance_id: string;
+  instance_name: string;
   upstream_name: string;
   method: string;
   path: string;
@@ -111,6 +116,7 @@ export async function insertLog(logData: LogData, logger?: { error: (msg: string
         {
           timestamp: logData.timestamp.toISOString().replace("T", " ").replace("Z", ""),
           instance_id: logData.instance_id,
+          instance_name: logData.instance_name,
           upstream_name: logData.upstream_name,
           method: logData.method,
           path: logData.path,
@@ -156,11 +162,11 @@ export async function queryLogs(params: LogQueryParams) {
   const queryParams: Record<string, unknown> = {};
 
   if (params.start_time) {
-    conditions.push("timestamp >= {start_time:DateTime64(3)}");
+    conditions.push("timestamp >= parseDateTime64BestEffort({start_time:String})");
     queryParams.start_time = params.start_time;
   }
   if (params.end_time) {
-    conditions.push("timestamp <= {end_time:DateTime64(3)}");
+    conditions.push("timestamp <= parseDateTime64BestEffort({end_time:String})");
     queryParams.end_time = params.end_time;
   }
   if (params.status_code !== undefined) {
@@ -190,8 +196,9 @@ export async function queryLogs(params: LogQueryParams) {
   const dataResult = await ch.query({
     query: `
       SELECT
-        formatDateTime(timestamp, '%FT%T.%fZ') as timestamp,
+        formatDateTime(ts, '%FT%T.%fZ') as timestamp,
         instance_id,
+        instance_name,
         upstream_name,
         method,
         path,
@@ -208,10 +215,32 @@ export async function queryLogs(params: LogQueryParams) {
         upstream_request_line,
         upstream_response_line,
         caller_response_line
-      FROM request_log
-      WHERE ${whereClause}
-      ORDER BY timestamp DESC
-      LIMIT ${params.page_size} OFFSET ${offset}
+      FROM (
+        SELECT
+          timestamp as ts,
+          instance_id,
+          instance_name,
+          upstream_name,
+          method,
+          path,
+          request_body,
+          response_body,
+          status_code,
+          latency_ms,
+          client_ip,
+          error_msg,
+          request_headers,
+          caller_request_headers,
+          response_headers,
+          caller_request_line,
+          upstream_request_line,
+          upstream_response_line,
+          caller_response_line
+        FROM request_log
+        WHERE ${whereClause}
+        ORDER BY timestamp DESC
+        LIMIT ${params.page_size} OFFSET ${offset}
+      )
     `,
     query_params: queryParams,
     format: "JSONEachRow",

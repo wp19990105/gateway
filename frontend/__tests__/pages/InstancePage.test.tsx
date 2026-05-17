@@ -12,7 +12,6 @@ const server = setupServer(
         name: "My Instance",
         upstreamId: 1,
         authMode: "fixed",
-        enabled: true,
         pathPrefix: "abc123",
         createdAt: "2025-01-01T00:00:00Z",
       },
@@ -44,7 +43,6 @@ describe("InstancePage", () => {
       expect(screen.getByText("My Instance")).toBeInTheDocument();
     });
     expect(screen.getByText("固定 Key")).toBeInTheDocument();
-    expect(screen.getByText("启用")).toBeInTheDocument();
   });
 
   it("opens modal when create button is clicked", async () => {

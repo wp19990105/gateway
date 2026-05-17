@@ -121,7 +121,6 @@ const InstancePage = () => {
     { title: '名称', dataIndex: 'name' },
     { title: '关联上游', render: (_, r) => upstreams.find(u => u.id === r.upstreamId)?.name || '-' },
     { title: '认证方式', dataIndex: 'authMode', render: (v: string) => v === 'fixed' ? '固定 Key' : '透传 Key' },
-    { title: '状态', dataIndex: 'enabled', render: (v: boolean) => v ? '启用' : '禁用' },
     {
       title: '访问地址',
       dataIndex: 'pathPrefix',

@@ -75,7 +75,7 @@ const LogPage = () => {
     { title: '时间戳', dataIndex: 'timestamp', render: (v: string) => new Date(v).toLocaleString(), width: 180 },
     { title: '方法', dataIndex: 'method', width: 80 },
     { title: '路径', dataIndex: 'path', ellipsis: true },
-    { title: '网关实例', dataIndex: 'upstream_name' },
+    { title: '网关实例', dataIndex: 'instance_name' },
     { title: '状态码', dataIndex: 'status_code', width: 80 },
     { title: '耗时(ms)', dataIndex: 'latency_ms', width: 100 },
     { title: '客户端IP', dataIndex: 'client_ip', width: 130 },
@@ -222,7 +222,7 @@ const LogDetailDrawer = ({ record }: { record: LogEntry }) => (
         <Tag color={record.status_code < 400 ? 'green' : 'red'}>{record.status_code}</Tag>
       </Descriptions.Item>
       <Descriptions.Item label="耗时">{record.latency_ms} ms</Descriptions.Item>
-      <Descriptions.Item label="实例">{record.upstream_name}</Descriptions.Item>
+      <Descriptions.Item label="实例">{record.instance_name}</Descriptions.Item>
       <Descriptions.Item label="客户端 IP">{record.client_ip}</Descriptions.Item>
       {record.error_msg && (
         <Descriptions.Item label="错误信息" span={3}>

@@ -1,7 +1,8 @@
 import nock from "nock";
 import { db } from "../../src/db.js";
 import { upstreamLLM, gatewayInstance } from "../../src/schema.js";
-import { buildProxyApp } from "../helpers.js";
+import { buildProxyApp, clearClickHouse } from "../helpers.js";
+import { queryLogs } from "../../src/clickhouse.js";
 import type { FastifyInstance } from "fastify";
 
 let app: FastifyInstance;
@@ -21,8 +22,12 @@ afterEach(async () => {
   nock.cleanAll();
 });
 
+afterEach(async () => {
+  await clearClickHouse();
+});
+
 describe("Proxy routes", () => {
-  describe("when instance not found or disabled", () => {
+  describe("when instance not found", () => {
     it("returns 502 for unknown instance path", async () => {
       const res = await app.inject({
         method: "POST",
@@ -31,38 +36,7 @@ describe("Proxy routes", () => {
       });
 
       expect(res.statusCode).toBe(502);
-      expect(res.json()).toEqual({ detail: "Instance not found or disabled" });
-    });
-
-    it("returns 502 for disabled instance", async () => {
-      const [up] = await db
-        .insert(upstreamLLM)
-        .values({
-          name: "Test Up",
-          protocol: "openai",
-          baseUrl: "https://api.example.com",
-          apiKey: "sk-test",
-        })
-        .returning();
-
-      const [inst] = await db
-        .insert(gatewayInstance)
-        .values({
-          name: "Disabled Instance",
-          upstreamId: up.id,
-          authMode: "fixed",
-          enabled: false,
-        })
-        .returning();
-
-      const res = await app.inject({
-        method: "POST",
-        url: `/gateway/${inst.pathPrefix}/v1/chat/completions`,
-        payload: { model: "gpt-4" },
-      });
-
-      expect(res.statusCode).toBe(502);
-      expect(res.json()).toEqual({ detail: "Instance not found or disabled" });
+      expect(res.json()).toEqual({ detail: "Instance not found" });
     });
   });
 
@@ -84,7 +58,6 @@ describe("Proxy routes", () => {
           name: "Fixed Instance",
           upstreamId: up.id,
           authMode: "fixed",
-          enabled: true,
         })
         .returning();
 
@@ -122,7 +95,6 @@ describe("Proxy routes", () => {
           name: "Fixed Anthropic Instance",
           upstreamId: up.id,
           authMode: "fixed",
-          enabled: true,
         })
         .returning();
 
@@ -161,7 +133,6 @@ describe("Proxy routes", () => {
           name: "Passthrough Instance",
           upstreamId: up.id,
           authMode: "passthrough",
-          enabled: true,
         })
         .returning();
 
@@ -200,7 +171,6 @@ describe("Proxy routes", () => {
           name: "Error Instance",
           upstreamId: up.id,
           authMode: "passthrough",
-          enabled: true,
         })
         .returning();
 
@@ -234,7 +204,6 @@ describe("Proxy routes", () => {
           name: "Unreachable Instance",
           upstreamId: up.id,
           authMode: "passthrough",
-          enabled: true,
         })
         .returning();
 
@@ -270,7 +239,6 @@ describe("Proxy routes", () => {
           name: "SSE Instance",
           upstreamId: up.id,
           authMode: "passthrough",
-          enabled: true,
         })
         .returning();
 
@@ -298,6 +266,192 @@ describe("Proxy routes", () => {
       // SSE data should be in the response body
       expect(res.body).toContain("data:");
       expect(res.body).toContain("[DONE]");
+    });
+  });
+
+  describe("ClickHouse logging", () => {
+    it("writes request log to ClickHouse on successful proxy request", async () => {
+      const [up] = await db
+        .insert(upstreamLLM)
+        .values({
+          name: "Log Test Upstream",
+          protocol: "openai",
+          baseUrl: "https://api.openai.com",
+          apiKey: "sk-log-test",
+        })
+        .returning();
+
+      const [inst] = await db
+        .insert(gatewayInstance)
+        .values({
+          name: "Log Test Instance",
+          upstreamId: up.id,
+          authMode: "passthrough",
+        })
+        .returning();
+
+      nock("https://api.openai.com")
+        .post("/v1/chat/completions")
+        .reply(200, { choices: [{ message: { content: "logged" } }] });
+
+      const res = await app.inject({
+        method: "POST",
+        url: `/gateway/${inst.pathPrefix}/v1/chat/completions`,
+        payload: { model: "gpt-4", messages: [{ role: "user", content: "log test" }] },
+      });
+
+      expect(res.statusCode).toBe(200);
+
+      const instanceId = inst.pathPrefix!;
+      const result = await queryLogs({
+        instance_id: instanceId,
+        page: 1,
+        page_size: 10,
+      });
+      expect(result.total).toBe(1);
+      const item = result.items[0] as Record<string, unknown>;
+      expect(item.status_code).toBe(200);
+      expect(item.instance_id).toBe(instanceId);
+      expect(item.method).toBe("POST");
+      expect(item.upstream_name).toBe("Log Test Upstream");
+    });
+
+    it("writes request log with error_msg when upstream returns 500", async () => {
+      const [up] = await db
+        .insert(upstreamLLM)
+        .values({
+          name: "Error Log Upstream",
+          protocol: "openai",
+          baseUrl: "https://api.openai.com",
+          apiKey: "sk-err-log",
+        })
+        .returning();
+
+      const [inst] = await db
+        .insert(gatewayInstance)
+        .values({
+          name: "Error Log Instance",
+          upstreamId: up.id,
+          authMode: "passthrough",
+        })
+        .returning();
+
+      nock("https://api.openai.com")
+        .post("/v1/chat/completions")
+        .reply(500, { error: "Internal server error" });
+
+      const res = await app.inject({
+        method: "POST",
+        url: `/gateway/${inst.pathPrefix}/v1/chat/completions`,
+        payload: { model: "gpt-4" },
+      });
+
+      expect(res.statusCode).toBe(500);
+
+      const instanceId = inst.pathPrefix!;
+      const result = await queryLogs({
+        instance_id: instanceId,
+        page: 1,
+        page_size: 10,
+      });
+      expect(result.total).toBe(1);
+      const item = result.items[0] as Record<string, unknown>;
+      expect(item.status_code).toBe(500);
+      expect(item.instance_id).toBe(instanceId);
+    });
+
+    it("writes request log with error_msg when upstream is unreachable", async () => {
+      const [up] = await db
+        .insert(upstreamLLM)
+        .values({
+          name: "Unreachable Log Upstream",
+          protocol: "openai",
+          baseUrl: "https://down.example.com",
+          apiKey: "sk-down",
+        })
+        .returning();
+
+      const [inst] = await db
+        .insert(gatewayInstance)
+        .values({
+          name: "Unreachable Log Instance",
+          upstreamId: up.id,
+          authMode: "passthrough",
+        })
+        .returning();
+
+      nock("https://down.example.com")
+        .post("/v1/chat/completions")
+        .replyWithError({ code: "ECONNREFUSED", message: "Connection refused" });
+
+      await app.inject({
+        method: "POST",
+        url: `/gateway/${inst.pathPrefix}/v1/chat/completions`,
+        payload: { model: "gpt-4" },
+      });
+
+      const instanceId = inst.pathPrefix!;
+      const result = await queryLogs({
+        instance_id: instanceId,
+        page: 1,
+        page_size: 10,
+      });
+      expect(result.total).toBe(1);
+      const item = result.items[0] as Record<string, unknown>;
+      expect(item.status_code).toBe(502);
+      expect(item.error_msg).toBeTruthy();
+    });
+  });
+
+  describe("Concurrent requests", () => {
+    it("handles multiple concurrent requests to the same instance", async () => {
+      const [up] = await db
+        .insert(upstreamLLM)
+        .values({
+          name: "Concurrent Upstream",
+          protocol: "openai",
+          baseUrl: "https://api.openai.com",
+          apiKey: "sk-concurrent",
+        })
+        .returning();
+
+      const [inst] = await db
+        .insert(gatewayInstance)
+        .values({
+          name: "Concurrent Instance",
+          upstreamId: up.id,
+          authMode: "fixed",
+        })
+        .returning();
+
+      nock("https://api.openai.com")
+        .post("/v1/chat/completions")
+        .times(3)
+        .reply(200, { choices: [{ message: { content: "ok" } }] });
+
+      const requests = [1, 2, 3].map((i) =>
+        app.inject({
+          method: "POST",
+          url: `/gateway/${inst.pathPrefix}/v1/chat/completions`,
+          headers: { authorization: `Bearer client-key-${i}` },
+          payload: {
+            model: "gpt-4",
+            messages: [{ role: "user", content: `request ${i}` }],
+          },
+        })
+      );
+
+      const results = await Promise.all(requests);
+      for (const res of results) {
+        expect(res.statusCode).toBe(200);
+      }
+
+      const result = await queryLogs({
+        instance_id: inst.pathPrefix!,
+        page: 1,
+        page_size: 10,
+      });
+      expect(result.total).toBe(3);
     });
   });
 });

@@ -30,7 +30,6 @@ export interface Instance {
   upstreamId: number;
   authMode: AuthMode;
   pathPrefix: string;
-  enabled: boolean;
   createdAt: string;
 }
 
@@ -46,6 +45,8 @@ export type UpdateInstancePayload = Partial<CreateInstancePayload>;
 
 export interface LogEntry {
   timestamp: string;
+  instance_id: string;
+  instance_name: string;
   method: string;
   path: string;
   upstream_name: string;

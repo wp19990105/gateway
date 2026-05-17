@@ -12,6 +12,7 @@ RUN npm install -g pnpm@10.33.2
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --prod --frozen-lockfile --registry=https://registry.npmmirror.com
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/drizzle ./drizzle
 USER node
 EXPOSE 8000
 CMD ["node", "dist/index.js"]

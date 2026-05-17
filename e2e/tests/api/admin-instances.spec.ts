@@ -34,7 +34,6 @@ test.describe("Admin Instances API", () => {
     expect(body.upstreamId).toBe(upstreamId);
     expect(body.authMode).toBe(payload.auth_mode);
     expect(body.pathPrefix).toBeDefined();
-    expect(body.enabled).toBe(true);
   });
 
   test("GET /instances returns list with created instances", async ({

@@ -133,7 +133,6 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       if (raw.name !== undefined) data.name = raw.name;
       if (raw.upstream_id !== undefined) data.upstreamId = raw.upstream_id;
       if (raw.auth_mode !== undefined) data.authMode = raw.auth_mode;
-      if (raw.enabled !== undefined) data.enabled = raw.enabled;
 
       const [instance] = await db
         .update(gatewayInstance)
