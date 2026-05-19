@@ -17,6 +17,7 @@ pnpm run dev        # 开发服务器，端口 8000，tsx watch 热重载
 pnpm run build      # tsc 编译 TypeScript 到 dist/
 pnpm run start      # 生产启动，tsx 直接运行 src/index.ts
 pnpm run db:generate  # 根据 schema.ts 变更生成 Drizzle Kit 迁移文件
+pnpm run db:migrate   # 直接执行待应用的迁移（通常无需手动运行，initDB 自动执行）
 pnpm run lint       # ESLint 检查
 pnpm run format     # Prettier 格式化
 ```
@@ -105,7 +106,7 @@ backend:8000 → Fastify
 | 文件 | 职责 |
 |---|---|
 | `index.ts` | Fastify 应用入口，生命周期管理 DB 初始化和 ClickHouse 连接 |
-| `config.ts` | 环境变量配置，从 `process.env` 读取 |
+| `config.ts` | 环境变量配置，从 `process.env` 读取；导出 `settings` 对象和拼接好的 `DATABASE_URL`（供 Drizzle Kit 使用） |
 | `db.ts` | pg Pool + Drizzle ORM 初始化，启动时自动运行 Drizzle Kit 迁移 |
 | `schema.ts` | Drizzle 表定义：`upstreamLLM`、`gatewayInstance` |
 | `validation.ts` | Zod 请求/响应校验 schema |
@@ -150,7 +151,7 @@ pnpm run db:generate   # 根据 schema.ts 变更生成迁移 SQL
 
 ## 重要注意事项
 
-- **环境变量**：容器内环境变量名（`POSTGRES_HOST` 等）与 `config.ts` 中读取的 `process.env.POSTGRES_HOST` 严格一致。docker-compose.yml 通过 `.env` 中的 `BACKEND_*` 变量间接设置容器环境变量，这一映射关系保持不变。
+- **环境变量**：容器内环境变量名（`POSTGRES_HOST` 等）与 `config.ts` 中读取的 `process.env.POSTGRES_HOST` 严格一致。docker-compose.yml 通过 `.env` 中的 `BACKEND_*` 变量间接设置容器环境变量，这一映射关系保持不变。`UPSTREAM_TIMEOUT_MS`（默认 120000）控制向上游 LLM 发起请求的超时时间。
 - **Admin API 无认证**：`/api/admin/*` 路由没有任何认证机制，仅依赖 CORS（allow_origins=["*"]）。
 - **前端 API base URL 硬编码**：`api.ts` 中 baseURL 写死为 `/api/admin`，依赖 Vite 开发代理或 nginx 生产代理转发到后端。
 - **Drizzle `$defaultFn`**：id、created_at、updated_at 的默认值在应用层生成（`$defaultFn`），而非依赖数据库 DEFAULT 约束。这是因为旧 Python SQLAlchemy 建表时也没有 DB 级默认值。不要改用 `defaultRandom()` 或 `defaultNow()`。
