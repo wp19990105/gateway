@@ -4,8 +4,6 @@ import type { ColumnsType } from 'antd/es/table';
 import { getUpstreams, createUpstream, updateUpstream, deleteUpstream } from '../services/api';
 import type { Upstream } from '../types';
 
-const { Option } = Select;
-
 interface UpstreamFormValues {
   name: string;
   protocol: 'openai' | 'anthropic';
@@ -84,9 +82,9 @@ const UpstreamPage = () => {
       title: '操作',
       render: (_, record) => (
         <Space>
-          <Button size="small" onClick={() => openEdit(record)}>编辑</Button>
+          <Button type="link" onClick={() => openEdit(record)}>编辑</Button>
           <Popconfirm title="确定删除?" onConfirm={() => handleDelete(record.id)}>
-            <Button size="small" danger>删除</Button>
+            <Button type="link" danger>删除</Button>
           </Popconfirm>
         </Space>
       )
@@ -106,19 +104,21 @@ const UpstreamPage = () => {
         okText="确定"
       >
         <Form form={form} layout="vertical">
-          <Form.Item name="name" label="名称" rules={[{ required: true }]}>
+          <Form.Item name="name" label="名称" rules={[{ required: true, message: '请输入名称' }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="protocol" label="协议类型" rules={[{ required: true }]}>
-            <Select>
-              <Option value="openai">OpenAI 兼容</Option>
-              <Option value="anthropic">Anthropic 兼容</Option>
-            </Select>
+          <Form.Item name="protocol" label="协议类型" rules={[{ required: true, message: '请选择协议类型' }]}>
+            <Select
+              options={[
+                { value: 'openai', label: 'OpenAI 兼容' },
+                { value: 'anthropic', label: 'Anthropic 兼容' },
+              ]}
+            />
           </Form.Item>
-          <Form.Item name="base_url" label="API 地址" rules={[{ required: true }]}>
+          <Form.Item name="base_url" label="API 地址" rules={[{ required: true, message: '请输入 API 地址' }]}>
             <Input placeholder="https://api.openai.com" />
           </Form.Item>
-          <Form.Item name="api_key" label="API Key" rules={[{ required: true }]}>
+          <Form.Item name="api_key" label="API Key" rules={[{ required: true, message: '请输入 API Key' }]}>
             <Input.Password placeholder="sk-..." />
           </Form.Item>
         </Form>

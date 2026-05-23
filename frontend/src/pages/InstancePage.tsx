@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Table, Button, Modal, Form, Input, Select, Space, message, Popconfirm, Tooltip, Drawer, Typography } from 'antd';
+import { Table, Button, Modal, Form, Input, Select, Space, message, Popconfirm, Tooltip, Drawer, Typography, theme } from 'antd';
 import { CopyOutlined, BugOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { getInstances, createInstance, updateInstance, deleteInstance } from '../services/api';
@@ -13,6 +13,7 @@ interface InstanceFormValues {
 }
 
 const InstancePage = () => {
+  const { token } = theme.useToken();
   const [data, setData] = useState<Instance[]>([]);
   const [upstreams, setUpstreams] = useState<Upstream[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
@@ -128,7 +129,7 @@ const InstancePage = () => {
         <Space>
           <span>{`/gateway/${text}/`}</span>
           <Tooltip title="复制">
-            <Button icon={<CopyOutlined />} size="small" onClick={() => copyToClipboard(`${window.location.origin}/gateway/${text}/`)} />
+            <Button type="link" icon={<CopyOutlined />} onClick={() => copyToClipboard(`${window.location.origin}/gateway/${text}/`)} />
           </Tooltip>
         </Space>
       )
@@ -138,10 +139,10 @@ const InstancePage = () => {
       title: '操作',
       render: (_, record) => (
         <Space>
-          <Button size="small" icon={<BugOutlined />} onClick={() => openDebugDrawer(record)}>调试</Button>
-          <Button size="small" onClick={() => openEdit(record)}>编辑</Button>
+          <Button type="link" icon={<BugOutlined />} onClick={() => openDebugDrawer(record)}>调试</Button>
+          <Button type="link" onClick={() => openEdit(record)}>编辑</Button>
           <Popconfirm title="确定删除?" onConfirm={() => handleDelete(record.id)}>
-            <Button size="small" danger>删除</Button>
+            <Button type="link" danger>删除</Button>
           </Popconfirm>
         </Space>
       )
@@ -157,18 +158,20 @@ const InstancePage = () => {
         open={modalVisible}
         onOk={handleOk}
         onCancel={() => setModalVisible(false)}
+        okText="确定"
+        cancelText="取消"
       >
         <Form form={form} layout="vertical">
-          <Form.Item name="name" label="名称" rules={[{ required: true }]}>
+          <Form.Item name="name" label="名称" rules={[{ required: true, message: '请输入名称' }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="upstream_id" label="关联上游 LLM" rules={[{ required: true }]}>
+          <Form.Item name="upstream_id" label="关联上游 LLM" rules={[{ required: true, message: '请选择关联上游' }]}>
             <Select
               placeholder="选择上游"
               options={upstreams.map(u => ({ value: u.id, label: `${u.name} (${u.protocol})` }))}
             />
           </Form.Item>
-          <Form.Item name="auth_mode" label="认证方式" rules={[{ required: true }]}>
+          <Form.Item name="auth_mode" label="认证方式" rules={[{ required: true, message: '请选择认证方式' }]}>
             <Select
               options={[
                 { value: 'fixed', label: 'fixed - 使用上游 API Key' },
@@ -188,13 +191,13 @@ const InstancePage = () => {
           <div>
             <Typography.Title level={5}>Base URL</Typography.Title>
             <Typography.Paragraph copyable={{ text: buildGatewayUrl(debugInstance) }}>
-              <pre style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
+              <pre style={{ background: token.colorBgLayout, padding: token.paddingMD, borderRadius: token.borderRadius }}>
                 {buildGatewayUrl(debugInstance)}
               </pre>
             </Typography.Paragraph>
             <Typography.Title level={5} style={{ marginTop: 24 }}>cURL 示例</Typography.Title>
             <Typography.Paragraph copyable={{ text: buildCurlCommand(debugInstance) }}>
-              <pre style={{ background: '#2d2d2d', color: '#d4d4d4', padding: 12, borderRadius: 4, overflow: 'auto' }}>
+              <pre style={{ background: '#2d2d2d', color: '#d4d4d4', padding: token.paddingMD, borderRadius: token.borderRadius, overflow: 'auto', fontFamily: "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace" }}>
                 {buildCurlCommand(debugInstance)}
               </pre>
             </Typography.Paragraph>

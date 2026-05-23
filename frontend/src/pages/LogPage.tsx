@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Table, Input, Select, DatePicker, Space, Button, message, Drawer, Typography, Descriptions, Tag, Card, Collapse } from 'antd';
+import { Table, Input, Select, DatePicker, Space, Button, message, Drawer, Typography, Descriptions, Tag, Card, Collapse, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TablePaginationConfig } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { getLogs, getInstances } from '../services/api';
 import type { LogEntry, Instance, LogFilters } from '../types';
+import { SEMANTIC_COLORS } from '../theme';
 
 const { RangePicker } = DatePicker;
-const { Option } = Select;
 
 interface PaginationState {
   current: number;
@@ -119,22 +119,20 @@ const LogPage = () => {
           allowClear
           style={{ width: 120 }}
           onChange={(val) => setFilters({...filters, status_code: val})}
-        >
-          <Option value={200}>200</Option>
-          <Option value={400}>400</Option>
-          <Option value={502}>502</Option>
-          <Option value={504}>504</Option>
-        </Select>
+          options={[
+            { value: 200, label: '200' },
+            { value: 400, label: '400' },
+            { value: 502, label: '502' },
+            { value: 504, label: '504' },
+          ]}
+        />
         <Select
           placeholder="网关实例"
           allowClear
           style={{ width: 200 }}
           onChange={(val) => setFilters({...filters, instance_id: val})}
-        >
-          {instances.map(i => (
-            <Option key={i.id} value={i.pathPrefix}>{i.name}</Option>
-          ))}
-        </Select>
+          options={instances.map(i => ({ value: i.pathPrefix, label: i.name }))}
+        />
         <Input.Search
           placeholder="路径模糊搜索"
           style={{ width: 200 }}
@@ -154,7 +152,7 @@ const LogPage = () => {
       <Drawer
         title="请求详情"
         placement="right"
-        width={720}
+        size="large"
         open={drawerOpen}
         onClose={closeDetail}
       >
@@ -187,26 +185,28 @@ const countJsonKeys = (raw: string): number => {
   try { return Object.keys(JSON.parse(raw)).length; } catch { return 0; }
 };
 
-const StageSection = ({ title, line, headers, body }: { title: string; line: string; headers: string; body: string }) => (
+const StageSection = ({ title, line, headers, body }: { title: string; line: string; headers: string; body: string }) => {
+  const { token } = theme.useToken();
+  return (
   <div style={{ marginBottom: 24 }}>
     <Typography.Title level={5}>{title}</Typography.Title>
     <Card size="small" style={{ marginBottom: 8 }} title="请求行 / 响应行">
-      <pre style={{ margin: 0, fontSize: 13, lineHeight: 1.5, fontWeight: 500 }}>
+      <pre style={{ margin: 0, fontSize: token.fontSizeSM, lineHeight: 1.5, fontWeight: 500, fontFamily: "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace" }}>
         {line || '(空)'}
       </pre>
     </Card>
     <Card size="small" style={{ marginBottom: 8 }} title={`Headers (${countJsonKeys(headers)} 个)`}>
-      <pre style={{ margin: 0, maxHeight: 240, overflow: 'auto', fontSize: 12, lineHeight: 1.5 }}>
+      <pre style={{ margin: 0, maxHeight: 240, overflow: 'auto', fontSize: token.fontSizeSM, lineHeight: 1.5, fontFamily: "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace" }}>
         {formatHeaders(headers)}
       </pre>
     </Card>
     <Card size="small" title={`Body (${body ? body.length + ' 字符' : '空'})`}>
-      <pre style={{ margin: 0, maxHeight: 300, overflow: 'auto', fontSize: 12, lineHeight: 1.5 }}>
+      <pre style={{ margin: 0, maxHeight: 300, overflow: 'auto', fontSize: token.fontSizeSM, lineHeight: 1.5, fontFamily: "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace" }}>
         {formatBody(body)}
       </pre>
     </Card>
   </div>
-);
+)};
 
 const LogDetailDrawer = ({ record }: { record: LogEntry }) => (
   <>
@@ -215,11 +215,11 @@ const LogDetailDrawer = ({ record }: { record: LogEntry }) => (
         {new Date(record.timestamp).toLocaleString()}
       </Descriptions.Item>
       <Descriptions.Item label="方法">
-        <Tag color="blue">{record.method}</Tag>
+        <Tag color={SEMANTIC_COLORS.primary}>{record.method}</Tag>
       </Descriptions.Item>
       <Descriptions.Item label="路径">{record.path}</Descriptions.Item>
       <Descriptions.Item label="状态码">
-        <Tag color={record.status_code < 400 ? 'green' : 'red'}>{record.status_code}</Tag>
+        <Tag color={record.status_code < 400 ? SEMANTIC_COLORS.success : SEMANTIC_COLORS.error}>{record.status_code}</Tag>
       </Descriptions.Item>
       <Descriptions.Item label="耗时">{record.latency_ms} ms</Descriptions.Item>
       <Descriptions.Item label="实例">{record.instance_name}</Descriptions.Item>

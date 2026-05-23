@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
-import { Layout, Menu, Breadcrumb, Avatar, Dropdown, Space, ConfigProvider } from 'antd';
+import { Layout, Menu, Breadcrumb, Avatar, Dropdown, Space, ConfigProvider, theme } from 'antd';
 import {
   ApiOutlined,
   ClusterOutlined,
@@ -11,6 +11,7 @@ import UpstreamPage from './pages/UpstreamPage';
 import InstancePage from './pages/InstancePage';
 import LogPage from './pages/LogPage';
 import logoPng from './assets/logo.png';
+import themeConfig from './theme';
 
 const { Sider, Header, Content } = Layout;
 
@@ -37,6 +38,7 @@ const userMenuItems = [
 ];
 
 function AppLayout() {
+  const { token } = theme.useToken();
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
 
@@ -45,12 +47,14 @@ function AppLayout() {
   )?.key;
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Layout style={{ height: '100vh', overflow: 'hidden' }}>
       <Sider
         collapsible
         collapsed={collapsed}
         onCollapse={setCollapsed}
         theme="dark"
+        width={232}
+        collapsedWidth={64}
       >
         <div
           style={{
@@ -84,7 +88,7 @@ function AppLayout() {
       <Layout>
         <Header
           style={{
-            background: '#fff',
+            background: token.colorBgContainer,
             padding: '0 24px',
             display: 'flex',
             alignItems: 'center',
@@ -98,7 +102,7 @@ function AppLayout() {
             </Space>
           </Dropdown>
         </Header>
-        <Content style={{ padding: 24 }}>
+        <Content style={{ padding: 24, overflow: 'auto' }}>
           <Routes>
             <Route path="/upstreams" element={<UpstreamPage />} />
             <Route path="/instances" element={<InstancePage />} />
@@ -110,19 +114,6 @@ function AppLayout() {
     </Layout>
   );
 }
-
-const themeConfig = {
-  token: {
-    colorPrimary: '#4f46e5',
-    colorInfo: '#4f46e5',
-    colorSuccess: '#10b981',
-    colorWarning: '#f59e0b',
-    wireframe: false,
-    borderRadius: 8,
-    borderRadiusSM: 4,
-    borderRadiusLG: 12,
-  },
-};
 
 function App() {
   return (
