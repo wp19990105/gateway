@@ -88,8 +88,14 @@ const InstancePage = () => {
 
   const getUpstream = (instance: Instance) => upstreams.find(u => u.id === instance.upstreamId);
 
-  const buildGatewayUrl = (instance: Instance) =>
-    `${window.location.origin}/gateway/${instance.pathPrefix}/`;
+  const buildGatewayUrl = (instance: Instance) => {
+    const upstream = getUpstream(instance);
+    const base = `${window.location.origin}/gateway/${instance.pathPrefix}`;
+    if (upstream?.protocol === 'openai') {
+      return `${base}/v1/`;
+    }
+    return `${base}/`;
+  };
 
   const buildCurlCommand = (instance: Instance) => {
     const upstream = getUpstream(instance);
@@ -104,7 +110,7 @@ const InstancePage = () => {
     "messages": [{"role": "user", "content": "Hello"}]
   }'`;
     }
-    return `curl ${url}v1/chat/completions \\
+    return `curl ${url}chat/completions \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -d '{
@@ -125,14 +131,20 @@ const InstancePage = () => {
     {
       title: '访问地址',
       dataIndex: 'pathPrefix',
-      render: (text: string) => (
-        <Space>
-          <span>{`/gateway/${text}/`}</span>
-          <Tooltip title="复制">
-            <Button type="link" icon={<CopyOutlined />} onClick={() => copyToClipboard(`${window.location.origin}/gateway/${text}/`)} />
-          </Tooltip>
-        </Space>
-      )
+      render: (text: string, record: Instance) => {
+        const url = buildGatewayUrl(record);
+        const displayPath = getUpstream(record)?.protocol === 'openai'
+          ? `/gateway/${text}/v1/`
+          : `/gateway/${text}/`;
+        return (
+          <Space>
+            <span>{displayPath}</span>
+            <Tooltip title="复制">
+              <Button type="link" icon={<CopyOutlined />} onClick={() => copyToClipboard(url)} />
+            </Tooltip>
+          </Space>
+        );
+      }
     },
     { title: '创建时间', dataIndex: 'createdAt', render: (v: string) => new Date(v).toLocaleString() },
     {
