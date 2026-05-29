@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mock LLM Manager</title>
+  <title>Mock LLM 管理</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 960px; margin: 0 auto; padding: 24px; background: #f5f5f5; color: #333; }
@@ -42,60 +42,60 @@
   </style>
 </head>
 <body>
-  <h1>Mock LLM Manager</h1>
+  <h1>Mock LLM 管理</h1>
 
   <!-- Rules Card -->
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <h2 style="margin:0">Rules</h2>
-      <button class="primary" onclick="openAddModal()">+ Add Rule</button>
+      <h2 style="margin:0">规则</h2>
+      <button class="primary" onclick="openAddModal()">+ 添加规则</button>
     </div>
     <table>
       <thead>
         <tr>
-          <th>Name</th><th>Match Type</th><th>Pattern</th><th>Response</th><th>Options</th><th style="width:100px">Actions</th>
+          <th>名称</th><th>匹配类型</th><th>匹配模式</th><th>响应内容</th><th>选项</th><th style="width:100px">操作</th>
         </tr>
       </thead>
       <tbody id="rules-tbody">
       </tbody>
     </table>
-    <div id="rules-empty" class="empty" style="display:none">No rules yet. Click "+ Add Rule" to create one.</div>
+    <div id="rules-empty" class="empty" style="display:none">暂无规则，点击"+ 添加规则"创建一个。</div>
   </div>
 
   <!-- Default Response Card -->
   <div class="card">
-    <h2>Default Response</h2>
-    <textarea id="default-response" placeholder="Enter default response text...">No matching rule. I'm a mock LLM.</textarea>
-    <button class="primary" onclick="saveDefault()">Save Default Response</button>
+    <h2>默认响应</h2>
+    <textarea id="default-response" placeholder="输入默认响应文本...">没有匹配的规则。我是一个 Mock LLM。</textarea>
+    <button class="primary" onclick="saveDefault()">保存默认响应</button>
   </div>
 
   <!-- Test Panel -->
   <div class="card">
-    <h2>Test Panel</h2>
-    <input type="text" id="test-input" placeholder="Enter a test user message...">
-    <button class="primary" onclick="testMatch()">Test</button>
+    <h2>测试面板</h2>
+    <input type="text" id="test-input" placeholder="输入测试消息...">
+    <button class="primary" onclick="testMatch()">测试</button>
     <div id="test-result" class="test-result" style="display:none"></div>
   </div>
 
   <!-- Add/Edit Modal -->
   <div class="modal-overlay" id="modal-overlay">
     <div class="modal">
-      <h2 id="modal-title">Add Rule</h2>
+      <h2 id="modal-title">添加规则</h2>
       <input type="hidden" id="rule-id">
-      <label>Name</label><input type="text" id="rule-name" placeholder="e.g. Greeting">
+      <label>名称</label><input type="text" id="rule-name" placeholder="例如：问候语">
       <div class="form-row">
-        <div><label>Match Type</label><select id="rule-match-type"><option value="contains">Contains</option><option value="regex">Regex</option></select></div>
-        <div><label>Pattern</label><input type="text" id="rule-pattern" placeholder="e.g. hello"></div>
+        <div><label>匹配类型</label><select id="rule-match-type"><option value="contains">包含匹配</option><option value="regex">正则匹配</option></select></div>
+        <div><label>匹配模式</label><input type="text" id="rule-pattern" placeholder="例如：hello"></div>
       </div>
-      <label>Response Text</label><textarea id="rule-response" placeholder="Enter mock response text..."></textarea>
+      <label>响应文本</label><textarea id="rule-response" placeholder="输入 Mock 响应文本..."></textarea>
       <div class="form-row">
-        <div><label>Path (optional, for E2E)</label><input type="text" id="rule-path" placeholder="e.g. /error-path"></div>
-        <div><label>Status Code (optional)</label><input type="number" id="rule-status" placeholder="200" min="100" max="599"></div>
+        <div><label>路径（可选，用于 E2E）</label><input type="text" id="rule-path" placeholder="例如：/error-path"></div>
+        <div><label>状态码（可选）</label><input type="number" id="rule-status" placeholder="200" min="100" max="599"></div>
       </div>
-      <label><input type="checkbox" id="rule-stream"> Stream (char-by-char SSE)</label>
+      <label><input type="checkbox" id="rule-stream"> 流式输出（逐字 SSE）</label>
       <div class="modal-actions">
-        <button onclick="closeModal()">Cancel</button>
-        <button class="primary" id="modal-save-btn" onclick="saveRule()">Save</button>
+        <button onclick="closeModal()">取消</button>
+        <button class="primary" id="modal-save-btn" onclick="saveRule()">保存</button>
       </div>
     </div>
   </div>
@@ -108,7 +108,7 @@
       const res = await fetch('/api/config');
       const data = await res.json();
       rules = data.rules || [];
-      defaultResponse = data.defaultResponse || 'No matching rule. I\'m a mock LLM.';
+      defaultResponse = data.defaultResponse || '没有匹配的规则。我是一个 Mock LLM。';
       document.getElementById('default-response').value = defaultResponse;
       renderRules();
     }
@@ -124,8 +124,9 @@
       empty.style.display = 'none';
       tbody.innerHTML = rules.map((r, i) => {
         const badges = [];
-        badges.push(`<span class="badge badge-${r.matchType}">${r.matchType}</span>`);
-        if (r.stream) badges.push('<span class="badge badge-stream">stream</span>');
+        const matchTypeLabel = r.matchType === 'contains' ? '包含' : '正则';
+        badges.push(`<span class="badge badge-${r.matchType}">${matchTypeLabel}</span>`);
+        if (r.stream) badges.push('<span class="badge badge-stream">流式</span>');
         if (r.path) badges.push(`<span class="badge badge-path">${r.path}</span>`);
         return `<tr draggable="true" data-index="${i}" ondragstart="onDragStart(event,${i})" ondragover="onDragOver(event)" ondrop="onDrop(event,${i})">
           <td>${esc(r.name)}</td>
@@ -134,8 +135,8 @@
           <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.responseText)}</td>
           <td>${badges.slice(1).join(' ')}</td>
           <td><div class="actions">
-            <button class="small" onclick="openEditModal('${r.id}')">Edit</button>
-            <button class="small danger" onclick="deleteRule('${r.id}')">Del</button>
+            <button class="small" onclick="openEditModal('${r.id}')">编辑</button>
+            <button class="small danger" onclick="deleteRule('${r.id}')">删除</button>
           </div></td>
         </tr>`;
       }).join('');
@@ -162,7 +163,7 @@
 
     // Modal
     function openAddModal() {
-      document.getElementById('modal-title').textContent = 'Add Rule';
+      document.getElementById('modal-title').textContent = '添加规则';
       document.getElementById('rule-id').value = '';
       document.getElementById('rule-name').value = '';
       document.getElementById('rule-match-type').value = 'contains';
@@ -177,7 +178,7 @@
     function openEditModal(id) {
       const rule = rules.find(r => r.id === id);
       if (!rule) return;
-      document.getElementById('modal-title').textContent = 'Edit Rule';
+      document.getElementById('modal-title').textContent = '编辑规则';
       document.getElementById('rule-id').value = rule.id;
       document.getElementById('rule-name').value = rule.name;
       document.getElementById('rule-match-type').value = rule.matchType;
@@ -214,7 +215,7 @@
     }
 
     async function deleteRule(id) {
-      if (!confirm('Delete this rule?')) return;
+      if (!confirm('确定删除该规则？')) return;
       await fetch(`/api/config/rules/${id}`, { method: 'DELETE' });
       await loadConfig();
     }
@@ -223,7 +224,7 @@
       const text = document.getElementById('default-response').value;
       await fetch('/api/config/default', { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ text }) });
       defaultResponse = text;
-      alert('Default response saved.');
+      alert('默认响应已保存。');
     }
 
     async function testMatch() {
@@ -234,9 +235,9 @@
       const div = document.getElementById('test-result');
       div.style.display = 'block';
       if (data.matched) {
-        div.innerHTML = `<span class="rule-name">Matched: ${esc(data.ruleName)}</span><br><pre style="margin-top:8px;white-space:pre-wrap">${esc(data.responseText)}</pre>`;
+        div.innerHTML = `<span class="rule-name">匹配规则：${esc(data.ruleName)}</span><br><pre style="margin-top:8px;white-space:pre-wrap">${esc(data.responseText)}</pre>`;
       } else {
-        div.innerHTML = `<span style="color:#ff4d4f">No rule matched (using default)</span><br><pre style="margin-top:8px;white-space:pre-wrap">${esc(data.responseText)}</pre>`;
+        div.innerHTML = `<span style="color:#ff4d4f">无匹配规则（使用默认响应）</span><br><pre style="margin-top:8px;white-space:pre-wrap">${esc(data.responseText)}</pre>`;
       }
     }
 

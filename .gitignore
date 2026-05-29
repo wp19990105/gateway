@@ -18,8 +18,8 @@ frontend/dist/
 .DS_Store
 Thumbs.db
 
-# Claude
-.claude/
+# Claude本地数据
+.claude/settings.local.json
 
 # E2E tests
 e2e/node_modules/
