@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { resetAll, clearMockUpstreamRequests } from "../../helpers/db";
+import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
 
 const BACKEND = "http://backend:8000";
 
@@ -34,12 +34,13 @@ test.describe("Instance Page UI", () => {
   test.beforeEach(async () => {
     await resetAll();
     await clearMockUpstreamRequests();
+    await resetMockRules();
   });
 
   test("page renders with table and create button", async ({ page }) => {
     await page.goto("/instances");
     await page.waitForSelector(".ant-table");
-    await expect(page.getByText("网关实例")).toBeVisible();
+    await expect(page.getByText("网关实例").first()).toBeVisible();
     await expect(page.getByRole("button", { name: "创建网关实例" })).toBeVisible();
   });
 
@@ -63,7 +64,7 @@ test.describe("Instance Page UI", () => {
     await page.locator(".ant-select-item-option").filter({ hasText: "passthrough" }).click();
     await page.waitForSelector(".ant-select-dropdown", { state: "hidden" }).catch(() => {});
 
-    await page.getByRole("button", { name: "OK" }).click();
+    await page.getByRole("button", { name: "确 定" }).click();
 
     // Wait for success toast
     await expect(page.getByText("创建成功")).toBeVisible({ timeout: 5000 });
@@ -98,13 +99,13 @@ test.describe("Instance Page UI", () => {
     await page.goto("/instances");
     await page.waitForSelector(".ant-table-row");
 
-    await page.locator(".ant-table-row").first().getByRole("button", { name: "编 辑" }).click();
+    await page.locator(".ant-table-row").first().getByText("编辑").click();
     await page.waitForSelector(".ant-modal");
 
     await page.locator("#name").clear();
     await page.locator("#name").fill("Edited Instance");
 
-    await page.getByRole("button", { name: "OK" }).click();
+    await page.getByRole("button", { name: "确 定" }).click();
     await expect(page.getByText("更新成功")).toBeVisible({ timeout: 5000 });
 
     await page.keyboard.press("Escape");
@@ -122,7 +123,7 @@ test.describe("Instance Page UI", () => {
     await page.waitForSelector(".ant-table-row");
     await expect(page.getByText("Delete Instance")).toBeVisible();
 
-    await page.locator(".ant-table-row").first().getByRole("button", { name: "删 除" }).click();
+    await page.locator(".ant-table-row").first().getByText("删除").click();
     await page.waitForSelector(".ant-popconfirm");
     await page.locator(".ant-popconfirm .ant-btn-primary").click();
 

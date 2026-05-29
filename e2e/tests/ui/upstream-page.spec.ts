@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { resetAll, clearMockUpstreamRequests } from "../../helpers/db";
+import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
 
 const BACKEND = "http://backend:8000";
 
@@ -16,12 +16,13 @@ test.describe("Upstream Page UI", () => {
   test.beforeEach(async ({ page }) => {
     await resetAll();
     await clearMockUpstreamRequests();
+    await resetMockRules();
     await page.goto("/upstreams");
     await page.waitForSelector(".ant-table");
   });
 
   test("page renders table and create button", async ({ page }) => {
-    await expect(page.getByText("LLM管理")).toBeVisible();
+    await expect(page.getByText("LLM管理").first()).toBeVisible();
     await expect(page.getByRole("button", { name: "添加上游 LLM" })).toBeVisible();
   });
 
@@ -62,7 +63,7 @@ test.describe("Upstream Page UI", () => {
     await page.reload();
     await page.waitForSelector(".ant-table-row");
 
-    await page.locator(".ant-table-row").first().getByRole("button", { name: "编 辑" }).click();
+    await page.locator(".ant-table-row").first().getByText("编辑").click();
     await page.waitForSelector(".ant-modal");
 
     await page.locator("#name").clear();
@@ -90,7 +91,7 @@ test.describe("Upstream Page UI", () => {
     await page.waitForSelector(".ant-table-row");
     await expect(page.getByText("Delete Me")).toBeVisible();
 
-    await page.locator(".ant-table-row").first().getByRole("button", { name: "删 除" }).click();
+    await page.locator(".ant-table-row").first().getByText("删除").click();
     await page.waitForSelector(".ant-popconfirm");
     await page.locator(".ant-popconfirm .ant-btn-primary").click();
 

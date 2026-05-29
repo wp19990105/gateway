@@ -1,11 +1,12 @@
 import { test, expect } from "@playwright/test";
-import { resetAll, clearMockUpstreamRequests } from "../../helpers/db";
+import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
 import { upstreamPayload } from "../../fixtures/test-data";
 
 test.describe("Admin Upstreams API", () => {
   test.beforeEach(async () => {
     await resetAll();
     await clearMockUpstreamRequests();
+    await resetMockRules();
   });
 
   test("GET /upstreams returns empty list", async ({ request }) => {

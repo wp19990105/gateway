@@ -58,3 +58,9 @@ export async function clearMockUpstreamRequests(): Promise<void> {
     process.env.MOCK_UPSTREAM_URL || "http://mock-upstream:8090";
   await fetch(`${baseUrl}/__control/requests`, { method: "DELETE" });
 }
+
+export async function resetMockRules(): Promise<void> {
+  const baseUrl =
+    process.env.MOCK_UPSTREAM_URL || "http://mock-upstream:8090";
+  await fetch(`${baseUrl}/api/config/rules`, { method: "DELETE" });
+}

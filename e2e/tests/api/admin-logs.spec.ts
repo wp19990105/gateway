@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { resetAll, clearMockUpstreamRequests } from "../../helpers/db";
+import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
 import { upstreamPayload, instancePayload } from "../../fixtures/test-data";
 
 const MOCK_UPSTREAM = process.env.MOCK_UPSTREAM_URL || "http://mock-upstream:8090";
@@ -24,6 +24,7 @@ test.describe("Admin Logs API", () => {
   test.beforeEach(async () => {
     await resetAll();
     await clearMockUpstreamRequests();
+    await resetMockRules();
   });
 
   async function createProxyAndMakeRequest(
@@ -31,16 +32,17 @@ test.describe("Admin Logs API", () => {
     path: string,
   ): Promise<any> {
     // Configure mock response
-    await fetch(`${MOCK_UPSTREAM}/__control/responses`, {
+    await fetch(`${MOCK_UPSTREAM}/api/config/rules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        pathPattern: path,
+        name: `E2E log test ${path}`,
+        matchType: "contains",
+        pattern: "",
+        path,
         statusCode,
-        headers: {},
-        body: '{"result":"ok"}',
-        delayMs: 0,
-        contentType: "application/json",
+        responseText: '{"result":"ok"}',
+        stream: false,
       }),
     });
 

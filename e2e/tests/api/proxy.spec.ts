@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { resetAll, clearMockUpstreamRequests } from "../../helpers/db";
+import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
 import { upstreamPayload, instancePayload } from "../../fixtures/test-data";
 
 const MOCK_UPSTREAM = process.env.MOCK_UPSTREAM_URL || "http://mock-upstream:8090";
@@ -22,6 +22,7 @@ test.describe("Proxy Gateway", () => {
   test.beforeEach(async () => {
     await resetAll();
     await clearMockUpstreamRequests();
+    await resetMockRules();
   });
 
   test("non-existent instance returns 502", async ({ request }) => {
@@ -111,17 +112,18 @@ test.describe("Proxy Gateway", () => {
   });
 
   test("upstream error status code is propagated", async () => {
-    // Configure mock to return 500
-    await fetch(`${MOCK_UPSTREAM}/__control/responses`, {
+    // Configure mock to return 500 for /error-path
+    await fetch(`${MOCK_UPSTREAM}/api/config/rules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        pathPattern: "/error-path",
+        name: "E2E error simulation",
+        matchType: "contains",
+        pattern: "",
+        path: "/error-path",
         statusCode: 500,
-        headers: {},
-        body: '{"error":"internal"}',
-        delayMs: 0,
-        contentType: "application/json",
+        responseText: '{"error":"internal"}',
+        stream: false,
       }),
     });
 
@@ -216,11 +218,16 @@ test.describe("Proxy Gateway", () => {
       },
     );
 
-    // Query logs via admin API
-    const logRes = await fetch(
-      `http://backend:8000/api/admin/logs?page=1&page_size=10`,
-    );
-    const logs = await logRes.json();
+    // Query logs via admin API (poll until ClickHouse async write completes)
+    let logs: any = { total: 0, items: [] };
+    for (let i = 0; i < 15; i++) {
+      const logRes = await fetch(
+        `http://backend:8000/api/admin/logs?page=1&page_size=10`,
+      );
+      logs = await logRes.json();
+      if (logs.total > 0) break;
+      await new Promise((r) => setTimeout(r, 200));
+    }
     expect(logs.total).toBeGreaterThanOrEqual(1);
     const logEntry = logs.items[0];
     expect(logEntry.method).toBe("POST");

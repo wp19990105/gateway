@@ -1,18 +1,19 @@
 import { test, expect } from "@playwright/test";
-import { resetAll, clearMockUpstreamRequests } from "../../helpers/db";
+import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
 
 const BACKEND = "http://backend:8000";
 
 async function fetchInstancePathPrefix(): Promise<string> {
   const res = await fetch(`${BACKEND}/api/admin/instances`);
   const body = await res.json();
-  return body.data[0]?.pathPrefix ?? "";
+  return body[0]?.pathPrefix ?? "";
 }
 
 test.describe("End-to-end business flow", () => {
   test.beforeEach(async () => {
     await resetAll();
     await clearMockUpstreamRequests();
+    await resetMockRules();
   });
 
   test("full flow: create upstream → create instance → proxy request → view log", async ({
@@ -75,7 +76,7 @@ test.describe("End-to-end business flow", () => {
     await page.waitForSelector(".ant-select-dropdown", { state: "hidden" }).catch(() => {});
 
     // 提交
-    await page.getByRole("button", { name: "OK" }).click();
+    await page.getByRole("button", { name: "确 定" }).click();
     await expect(page.getByText("创建成功")).toBeVisible({ timeout: 5000 });
 
     // 关闭弹窗并刷新
