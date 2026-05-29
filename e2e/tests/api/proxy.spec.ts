@@ -123,7 +123,6 @@ test.describe("Proxy Gateway", () => {
         path: "/error-path",
         statusCode: 500,
         responseText: '{"error":"internal"}',
-        stream: false,
       }),
     });
 

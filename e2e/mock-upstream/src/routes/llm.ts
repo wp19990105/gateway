@@ -3,8 +3,11 @@ import { getConfig } from "../services/config-store.js";
 import { extractUserMessage, findFirstMatch } from "../services/rule-engine.js";
 import {
   buildFullResponse,
-  buildChunk,
-  getEndMarker,
+  buildOpenAIChunk,
+  openAIEndMarker,
+  buildAnthropicStreamStart,
+  buildAnthropicChunk,
+  buildAnthropicStreamEnd,
   getStreamHeaders,
   detectApiType,
   sleep,
@@ -33,8 +36,7 @@ export const llmRoutes: FastifyPluginAsync = async (app) => {
 
     const responseText = matchedRule?.responseText ?? getConfig().defaultResponse;
     const statusCode = matchedRule?.statusCode ?? 200;
-    const shouldStream =
-      matchedRule !== null ? matchedRule.stream : req.body?.stream === true;
+    const shouldStream = req.body?.stream === true;
 
     // Non-streaming
     if (!shouldStream) {
@@ -52,11 +54,20 @@ export const llmRoutes: FastifyPluginAsync = async (app) => {
     const headers = getStreamHeaders();
     reply.raw.writeHead(statusCode, headers);
 
-    for (const char of responseText) {
-      reply.raw.write(buildChunk(char, apiType));
-      await sleep(20);
+    if (apiType === "anthropic") {
+      reply.raw.write(buildAnthropicStreamStart());
+      for (const char of responseText) {
+        reply.raw.write(buildAnthropicChunk(char));
+        await sleep(20);
+      }
+      reply.raw.write(buildAnthropicStreamEnd(responseText));
+    } else {
+      for (const char of responseText) {
+        reply.raw.write(buildOpenAIChunk(char));
+        await sleep(20);
+      }
+      reply.raw.write(openAIEndMarker);
     }
-    reply.raw.write(getEndMarker(apiType));
     reply.raw.end();
   }
 

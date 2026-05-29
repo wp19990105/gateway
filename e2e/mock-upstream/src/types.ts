@@ -12,7 +12,6 @@ export interface ConfigRule {
   path?: string; // optional: URL path for E2E error simulation
   statusCode?: number; // optional: response status code (default 200)
   responseText: string;
-  stream: boolean;
 }
 
 export interface AppConfig {

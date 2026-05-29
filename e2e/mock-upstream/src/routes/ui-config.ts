@@ -37,7 +37,6 @@ export const uiConfigRoutes: FastifyPluginAsync = async (app) => {
       path: body.path,
       statusCode: body.statusCode,
       responseText: body.responseText,
-      stream: body.stream ?? false,
     };
     addRule(rule, getConfigPath());
     return reply.status(201).send(rule);

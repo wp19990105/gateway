@@ -6,7 +6,7 @@
   <title>Mock LLM 管理</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 960px; margin: 0 auto; padding: 24px; background: #f5f5f5; color: #333; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 24px; background: #f5f5f5; color: #333; }
     h1 { margin-bottom: 24px; font-size: 24px; }
     h2 { font-size: 18px; margin-bottom: 12px; }
     .card { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
@@ -21,7 +21,10 @@
     button.primary:hover { background: #40a9ff; }
     button.danger { color: #ff4d4f; border-color: #ff4d4f; }
     button.danger:hover { background: #fff1f0; }
-    button.small { padding: 2px 8px; font-size: 12px; }
+    button.text { border: none; background: none; padding: 2px 6px; font-size: 13px; color: #1890ff; }
+    button.text:hover { color: #40a9ff; }
+    button.text.danger { color: #ff4d4f; }
+    button.text.danger:hover { color: #ff7875; }
     .actions { display: flex; gap: 8px; }
     input, textarea, select { width: 100%; padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 14px; margin-bottom: 12px; }
     textarea { resize: vertical; min-height: 80px; }
@@ -36,7 +39,6 @@
     .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
     .badge-contains { background: #e6f7ff; color: #1890ff; }
     .badge-regex { background: #fff7e6; color: #fa8c16; }
-    .badge-stream { background: #f6ffed; color: #52c41a; }
     .badge-path { background: #f9f0ff; color: #722ed1; }
     .empty { text-align: center; color: #999; padding: 40px 0; }
   </style>
@@ -77,6 +79,33 @@
     <div id="test-result" class="test-result" style="display:none"></div>
   </div>
 
+  <!-- API Info -->
+  <div class="card">
+    <h2>API 信息</h2>
+    <p style="color:#666;font-size:13px;margin-bottom:12px">从外部用 curl 测试 Mock 能力，点击命令即可复制。</p>
+    <div style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <strong style="font-size:13px">OpenAI 协议 (POST /v1/chat/completions)</strong>
+        <button class="text" onclick="copyCurl('openai')">复制</button>
+      </div>
+      <pre id="curl-openai" style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:4px;font-size:12px;overflow-x:auto;white-space:pre-wrap;word-break:break-all">curl http://localhost:8090/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer sk-test" \
+  -d '{"model":"gpt-4","messages":[{"role":"user","content":"hello"}]}'</pre>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <strong style="font-size:13px">Anthropic 协议 (POST /v1/messages)</strong>
+        <button class="text" onclick="copyCurl('anthropic')">复制</button>
+      </div>
+      <pre id="curl-anthropic" style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:4px;font-size:12px;overflow-x:auto;white-space:pre-wrap;word-break:break-all">curl http://localhost:8090/v1/messages \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: sk-ant-test" \
+  -H "anthropic-version: 2023-06-01" \
+  -d '{"model":"claude-sonnet-4-6","max_tokens":1024,"messages":[{"role":"user","content":"hello"}]}'</pre>
+    </div>
+  </div>
+
   <!-- Add/Edit Modal -->
   <div class="modal-overlay" id="modal-overlay">
     <div class="modal">
@@ -92,7 +121,6 @@
         <div><label>路径（可选，用于 E2E）</label><input type="text" id="rule-path" placeholder="例如：/error-path"></div>
         <div><label>状态码（可选）</label><input type="number" id="rule-status" placeholder="200" min="100" max="599"></div>
       </div>
-      <label><input type="checkbox" id="rule-stream"> 流式输出（逐字 SSE）</label>
       <div class="modal-actions">
         <button onclick="closeModal()">取消</button>
         <button class="primary" id="modal-save-btn" onclick="saveRule()">保存</button>
@@ -126,7 +154,6 @@
         const badges = [];
         const matchTypeLabel = r.matchType === 'contains' ? '包含' : '正则';
         badges.push(`<span class="badge badge-${r.matchType}">${matchTypeLabel}</span>`);
-        if (r.stream) badges.push('<span class="badge badge-stream">流式</span>');
         if (r.path) badges.push(`<span class="badge badge-path">${r.path}</span>`);
         return `<tr draggable="true" data-index="${i}" ondragstart="onDragStart(event,${i})" ondragover="onDragOver(event)" ondrop="onDrop(event,${i})">
           <td>${esc(r.name)}</td>
@@ -135,8 +162,8 @@
           <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.responseText)}</td>
           <td>${badges.slice(1).join(' ')}</td>
           <td><div class="actions">
-            <button class="small" onclick="openEditModal('${r.id}')">编辑</button>
-            <button class="small danger" onclick="deleteRule('${r.id}')">删除</button>
+            <button class="text" onclick="openEditModal('${r.id}')">编辑</button>
+            <button class="text danger" onclick="deleteRule('${r.id}')">删除</button>
           </div></td>
         </tr>`;
       }).join('');
@@ -171,7 +198,6 @@
       document.getElementById('rule-response').value = '';
       document.getElementById('rule-path').value = '';
       document.getElementById('rule-status').value = '';
-      document.getElementById('rule-stream').checked = false;
       document.getElementById('modal-overlay').classList.add('active');
     }
 
@@ -186,7 +212,6 @@
       document.getElementById('rule-response').value = rule.responseText;
       document.getElementById('rule-path').value = rule.path || '';
       document.getElementById('rule-status').value = rule.statusCode || '';
-      document.getElementById('rule-stream').checked = !!rule.stream;
       document.getElementById('modal-overlay').classList.add('active');
     }
 
@@ -203,7 +228,6 @@
         responseText: document.getElementById('rule-response').value,
         path: document.getElementById('rule-path').value || undefined,
         statusCode: document.getElementById('rule-status').value ? parseInt(document.getElementById('rule-status').value) : undefined,
-        stream: document.getElementById('rule-stream').checked,
       };
       if (id) {
         await fetch(`/api/config/rules/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
@@ -239,6 +263,22 @@
       } else {
         div.innerHTML = `<span style="color:#ff4d4f">无匹配规则（使用默认响应）</span><br><pre style="margin-top:8px;white-space:pre-wrap">${esc(data.responseText)}</pre>`;
       }
+    }
+
+    function copyCurl(type) {
+      const el = document.getElementById(`curl-${type}`);
+      navigator.clipboard.writeText(el.textContent || '').then(() => {
+        alert('已复制 curl 命令到剪贴板。');
+      }).catch(() => {
+        // Fallback for non-HTTPS
+        const textarea = document.createElement('textarea');
+        textarea.value = el.textContent || '';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        alert('已复制 curl 命令到剪贴板。');
+      });
     }
 
     // Load on page ready

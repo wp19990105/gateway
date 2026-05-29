@@ -57,6 +57,32 @@ export function buildAnthropicMessage(responseText: string): object {
   };
 }
 
+export function buildAnthropicStreamStart(): string {
+  const msgId = `msg_mock_${Date.now()}`;
+  const messageStart = {
+    type: "message_start",
+    message: {
+      id: msgId,
+      type: "message",
+      role: "assistant",
+      content: [],
+      model: "mock-model",
+      stop_reason: null,
+      stop_sequence: null,
+      usage: { input_tokens: 10 },
+    },
+  };
+  const contentBlockStart = {
+    type: "content_block_start",
+    index: 0,
+    content_block: { type: "text", text: "" },
+  };
+  return (
+    `data: ${JSON.stringify(messageStart)}\n\n` +
+    `data: ${JSON.stringify(contentBlockStart)}\n\n`
+  );
+}
+
 export function buildAnthropicChunk(char: string): string {
   const chunk = {
     type: "content_block_delta",
@@ -66,7 +92,26 @@ export function buildAnthropicChunk(char: string): string {
   return `data: ${JSON.stringify(chunk)}\n\n`;
 }
 
-export const anthropicEndMarker = 'data: {"type":"message_stop"}\n\n';
+export function buildAnthropicStreamEnd(responseText: string): string {
+  const contentBlockStop = {
+    type: "content_block_stop",
+    index: 0,
+  };
+  const messageDelta = {
+    type: "message_delta",
+    delta: {
+      stop_reason: "end_turn",
+      stop_sequence: null,
+    },
+    usage: { output_tokens: responseText.length || 1 },
+  };
+  const messageStop = { type: "message_stop" };
+  return (
+    `data: ${JSON.stringify(contentBlockStop)}\n\n` +
+    `data: ${JSON.stringify(messageDelta)}\n\n` +
+    `data: ${JSON.stringify(messageStop)}\n\n`
+  );
+}
 
 // ==== Helpers ====
 
@@ -76,16 +121,6 @@ export function getStreamHeaders(): Record<string, string> {
     "Cache-Control": "no-cache",
     Connection: "keep-alive",
   };
-}
-
-export function getEndMarker(apiType: ApiType): string {
-  return apiType === "openai" ? openAIEndMarker : anthropicEndMarker;
-}
-
-export function buildChunk(char: string, apiType: ApiType): string {
-  return apiType === "openai"
-    ? buildOpenAIChunk(char)
-    : buildAnthropicChunk(char);
 }
 
 export function buildFullResponse(

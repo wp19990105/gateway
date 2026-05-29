@@ -42,7 +42,6 @@ test.describe("Admin Logs API", () => {
         path,
         statusCode,
         responseText: '{"result":"ok"}',
-        stream: false,
       }),
     });
 
