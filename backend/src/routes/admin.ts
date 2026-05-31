@@ -10,7 +10,7 @@ import {
   instanceUpdateSchema,
   logQuerySchema,
 } from "../validation.js";
-import { queryLogs } from "../clickhouse.js";
+import { queryLogs, queryLogById } from "../clickhouse.js";
 
 export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.setErrorHandler((error: FastifyError, _request, reply) => {
@@ -168,4 +168,16 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     const params = logQuerySchema.parse(request.query);
     return queryLogs(params);
   });
+
+  fastify.get<{ Params: { requestId: string } }>(
+    "/logs/:requestId",
+    async (request, reply) => {
+      const row = await queryLogById(request.params.requestId);
+      if (!row) {
+        reply.status(404);
+        return { detail: "Log not found" };
+      }
+      return row;
+    }
+  );
 };

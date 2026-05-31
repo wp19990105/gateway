@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { eq } from "drizzle-orm";
 import { db } from "../db.js";
 import { upstreamLLM, gatewayInstance } from "../schema.js";
-import { insertLog } from "../clickhouse.js";
+import { insertLog, extractModelFromBody } from "../clickhouse.js";
 import type { LogData } from "../clickhouse.js";
 import settings from "../config.js";
 
@@ -64,6 +64,11 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           upstream_request_line: "",
           upstream_response_line: "",
           caller_response_line: "",
+          request_id: crypto.randomUUID(),
+          upstream_id: "",
+          protocol: "",
+          model: "",
+          stream: 0,
         };
         await insertLog(logEntry, fastify.log);
         return reply.status(502).send({ detail: "Instance not found" });
@@ -176,6 +181,11 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
               upstream_request_line: upstreamRequestLine,
               upstream_response_line: upstreamResponseLine,
               caller_response_line: callerResponseLine,
+              request_id: crypto.randomUUID(),
+              upstream_id: upstream.id,
+              protocol: upstream.protocol,
+              model: extractModelFromBody(requestBodyStr),
+              stream: 1,
             }, fastify.log).catch((err) => fastify.log.error("Stream log error:", err));
           }
           return;
@@ -218,6 +228,11 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           upstream_request_line: upstreamRequestLine,
           upstream_response_line: upstreamResponseLine,
           caller_response_line: callerResponseLine,
+          request_id: crypto.randomUUID(),
+          upstream_id: upstream.id,
+          protocol: upstream.protocol,
+          model: extractModelFromBody(requestBodyStr),
+          stream: 0,
         }, fastify.log);
 
         return reply
@@ -257,6 +272,11 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           upstream_request_line: upstreamRequestLine,
           upstream_response_line: "",
           caller_response_line: "",
+          request_id: crypto.randomUUID(),
+          upstream_id: upstream.id,
+          protocol: upstream.protocol,
+          model: extractModelFromBody(requestBodyStr),
+          stream: 0,
         }, fastify.log);
 
         return reply.status(statusCode).send({ detail: errorMsg });

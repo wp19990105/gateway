@@ -58,3 +58,8 @@ export const getLogs = (
   params: GetLogsParams
 ): Promise<AxiosResponse<import('../types').LogsResponse>> =>
   api.get('/logs', { params });
+
+export const getLogDetail = (
+  requestId: string
+): Promise<AxiosResponse<import('../types').LogDetail>> =>
+  api.get(`/logs/${requestId}`);

@@ -4,8 +4,8 @@ import { CopyOutlined, WarningOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { TablePaginationConfig } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { getLogs, getInstances } from '../services/api';
-import type { LogEntry, Instance, LogFilters } from '../types';
+import { getLogs, getLogDetail, getInstances } from '../services/api';
+import type { LogEntry, LogDetail, Instance, LogFilters } from '../types';
 import { SEMANTIC_COLORS } from '../theme';
 import { reconstructStream, isStreamingResponse } from '../utils/streamReconstruction';
 
@@ -29,12 +29,21 @@ const LogPage = () => {
     instance_id: undefined,
     path_search: '',
   });
-  const [detailRecord, setDetailRecord] = useState<LogEntry | null>(null);
+  const [detailRecord, setDetailRecord] = useState<LogDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const openDetail = (record: LogEntry) => {
-    setDetailRecord(record);
+  const openDetail = async (record: LogEntry) => {
     setDrawerOpen(true);
+    setDetailLoading(true);
+    try {
+      const res = await getLogDetail(record.request_id);
+      setDetailRecord(res.data);
+    } catch {
+      message.error("加载详情失败");
+    } finally {
+      setDetailLoading(false);
+    }
   };
 
   const closeDetail = () => {
@@ -77,6 +86,8 @@ const LogPage = () => {
     { title: '时间戳', dataIndex: 'timestamp', render: (v: string) => new Date(v).toLocaleString(), width: 180 },
     { title: '方法', dataIndex: 'method', width: 80 },
     { title: '路径', dataIndex: 'path', ellipsis: true },
+    { title: '协议', dataIndex: 'protocol', width: 90, render: (v: string) => v ? <Tag color="blue">{v}</Tag> : null },
+    { title: '模型', dataIndex: 'model', ellipsis: true, width: 150 },
     { title: '网关实例', dataIndex: 'instance_name' },
     { title: '状态码', dataIndex: 'status_code', width: 80 },
     { title: '耗时(ms)', dataIndex: 'latency_ms', width: 100 },
@@ -145,7 +156,7 @@ const LogPage = () => {
       <Table
         columns={columns}
         dataSource={logs}
-        rowKey={(r, i) => r.timestamp + i}
+        rowKey={(r) => r.request_id}
         loading={loading}
         pagination={pagination}
         onChange={handleTableChange}
@@ -157,6 +168,7 @@ const LogPage = () => {
         size={1100}
         open={drawerOpen}
         onClose={closeDetail}
+        loading={detailLoading}
       >
         {detailRecord && <LogDetailDrawer record={detailRecord} />}
       </Drawer>
@@ -291,7 +303,7 @@ const StageSection = ({ title, line, headers, body, isStreaming, requestPath }: 
   );
 };
 
-const LogDetailDrawer = ({ record }: { record: LogEntry }) => {
+const LogDetailDrawer = ({ record }: { record: LogDetail }) => {
   const [viewMode, setViewMode] = useState<'caller-gateway' | 'gateway-upstream'>('caller-gateway');
 
   const isCallerGateway = viewMode === 'caller-gateway';

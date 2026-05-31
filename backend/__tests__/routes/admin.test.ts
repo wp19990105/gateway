@@ -328,6 +328,11 @@ function makeLog(overrides: Partial<LogData> & { timestampOffsetMs?: number } = 
     upstream_request_line: "POST https://api.openai.com/v1/chat/completions HTTP/1.1",
     upstream_response_line: "HTTP/1.1 200 OK",
     caller_response_line: "HTTP/1.1 200 OK",
+    request_id: crypto.randomUUID(),
+    upstream_id: "upstream-uuid-001",
+    protocol: "openai",
+    model: "gpt-4",
+    stream: 0,
     ...rest,
   };
 }
@@ -579,7 +584,7 @@ describe("GET /logs", () => {
   });
 
   describe("response fields", () => {
-    it("returns all expected log fields", async () => {
+    it("returns lightweight fields in list response", async () => {
       await insertLog(makeLog({ instance_id: "inst-full" }));
 
       const res = await app.inject({
@@ -590,15 +595,22 @@ describe("GET /logs", () => {
       expect(res.statusCode).toBe(200);
       const item = res.json().items[0];
       expect(item).toHaveProperty("timestamp");
+      expect(item).toHaveProperty("request_id");
       expect(item).toHaveProperty("instance_id", "inst-full");
+      expect(item).toHaveProperty("upstream_id");
       expect(item).toHaveProperty("upstream_name", "Test Upstream");
+      expect(item).toHaveProperty("protocol", "openai");
+      expect(item).toHaveProperty("model", "gpt-4");
+      expect(item).toHaveProperty("stream", 0);
       expect(item).toHaveProperty("method", "POST");
       expect(item).toHaveProperty("path", "/v1/chat/completions");
-      expect(item).toHaveProperty("request_body");
-      expect(item).toHaveProperty("response_body");
       expect(item).toHaveProperty("status_code", 200);
       expect(item).toHaveProperty("latency_ms", 150);
       expect(item).toHaveProperty("client_ip", "127.0.0.1");
+      // Large fields should NOT be in list response
+      expect(item).not.toHaveProperty("request_body");
+      expect(item).not.toHaveProperty("response_body");
+      expect(item).not.toHaveProperty("request_headers");
     });
   });
 });

@@ -1,0 +1,6 @@
+ALTER TABLE request_log ADD COLUMN IF NOT EXISTS request_id String DEFAULT '';
+ALTER TABLE request_log ADD COLUMN IF NOT EXISTS upstream_id String DEFAULT '';
+ALTER TABLE request_log ADD COLUMN IF NOT EXISTS protocol String DEFAULT '';
+ALTER TABLE request_log ADD COLUMN IF NOT EXISTS model String DEFAULT '';
+ALTER TABLE request_log ADD COLUMN IF NOT EXISTS stream UInt8 DEFAULT 0;
+ALTER TABLE request_log MODIFY TTL timestamp + INTERVAL 90 DAY;

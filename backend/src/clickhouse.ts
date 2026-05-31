@@ -1,7 +1,67 @@
 import { createClient, type ClickHouseClient } from "@clickhouse/client";
+import { readdirSync, readFileSync } from "fs";
+import { fileURLToPath } from "url";
+import { dirname, join } from "path";
 import settings from "./config.js";
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const migrationsDir = join(__dirname, "..", "clickhouse_migrations");
+
 let client: ClickHouseClient | null = null;
+
+async function runMigrations(ch: ClickHouseClient): Promise<void> {
+  // Ensure migrations tracking table exists
+  await ch.command({
+    query: `
+      CREATE TABLE IF NOT EXISTS _clickhouse_migrations (
+        name String,
+        executed_at DateTime DEFAULT now()
+      ) ENGINE = MergeTree()
+      ORDER BY name
+    `,
+  });
+
+  // Get already executed migrations
+  const executedResult = await ch.query({
+    query: "SELECT name FROM _clickhouse_migrations",
+    format: "JSONEachRow",
+  });
+  const executedRows = await executedResult.json<{ name: string }>();
+  const executed = new Set(executedRows.map((r) => r.name));
+
+  // Read and sort migration files
+  let files: string[];
+  try {
+    files = readdirSync(migrationsDir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
+  } catch {
+    // No migrations directory or empty
+    return;
+  }
+
+  for (const file of files) {
+    if (executed.has(file)) continue;
+
+    const sql = readFileSync(join(migrationsDir, file), "utf-8");
+    const statements = sql
+      .split(";")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+
+    for (const stmt of statements) {
+      await ch.command({ query: stmt });
+    }
+
+    await ch.insert({
+      table: "_clickhouse_migrations",
+      values: [{ name: file }],
+      format: "JSONEachRow",
+    });
+
+    console.log(`[clickhouse] migration applied: ${file}`);
+  }
+}
 
 export async function initClickHouse(): Promise<void> {
   client = createClient({
@@ -15,51 +75,7 @@ export async function initClickHouse(): Promise<void> {
     query: `CREATE DATABASE IF NOT EXISTS ${settings.clickhouseDb}`,
   });
 
-  await client.command({
-    query: `
-      CREATE TABLE IF NOT EXISTS request_log (
-        timestamp DateTime64(3),
-        instance_id String,
-        instance_name String,
-        upstream_name String,
-        method String,
-        path String,
-        request_body String,
-        response_body String,
-        status_code UInt16,
-        latency_ms UInt32,
-        client_ip String,
-        error_msg String,
-        request_headers String,
-        caller_request_headers String,
-        response_headers String,
-        caller_request_line String,
-        upstream_request_line String,
-        upstream_response_line String,
-        caller_response_line String
-      ) ENGINE = MergeTree()
-      ORDER BY (timestamp, instance_id)
-    `,
-  });
-
-  await client.command({
-    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS caller_request_headers String`,
-  });
-  await client.command({
-    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS caller_request_line String`,
-  });
-  await client.command({
-    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS upstream_request_line String`,
-  });
-  await client.command({
-    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS upstream_response_line String`,
-  });
-  await client.command({
-    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS caller_response_line String`,
-  });
-  await client.command({
-    query: `ALTER TABLE request_log ADD COLUMN IF NOT EXISTS instance_name String`,
-  });
+  await runMigrations(client);
 }
 
 export function getClickHouseClient(): ClickHouseClient {
@@ -85,6 +101,15 @@ export async function pingClickHouse(): Promise<boolean> {
   }
 }
 
+export function extractModelFromBody(body: string): string {
+  if (!body) return "";
+  try {
+    return JSON.parse(body).model ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export interface LogData {
   timestamp: Date;
   instance_id: string;
@@ -105,6 +130,11 @@ export interface LogData {
   upstream_request_line: string;
   upstream_response_line: string;
   caller_response_line: string;
+  request_id: string;
+  upstream_id: string;
+  protocol: string;
+  model: string;
+  stream: number;
 }
 
 export async function insertLog(logData: LogData, logger?: { error: (msg: string, err: unknown) => void }): Promise<void> {
@@ -133,6 +163,11 @@ export async function insertLog(logData: LogData, logger?: { error: (msg: string
           upstream_request_line: logData.upstream_request_line,
           upstream_response_line: logData.upstream_response_line,
           caller_response_line: logData.caller_response_line,
+          request_id: logData.request_id || crypto.randomUUID(),
+          upstream_id: logData.upstream_id || "",
+          protocol: logData.protocol || "",
+          model: logData.model || extractModelFromBody(logData.request_body),
+          stream: logData.stream ?? 0,
         },
       ],
       format: "JSONEachRow",
@@ -155,6 +190,43 @@ export interface LogQueryParams {
   page: number;
   page_size: number;
 }
+
+// Lightweight fields returned by list query — excludes large body/header/line columns
+const LIST_SELECT = `
+  formatDateTime(ts, '%FT%T.%fZ') as timestamp,
+  request_id,
+  instance_id,
+  instance_name,
+  upstream_id,
+  upstream_name,
+  protocol,
+  model,
+  stream,
+  method,
+  path,
+  status_code,
+  latency_ms,
+  client_ip,
+  error_msg
+`;
+
+const LIST_INNER = `
+  timestamp as ts,
+  request_id,
+  instance_id,
+  instance_name,
+  upstream_id,
+  upstream_name,
+  protocol,
+  model,
+  stream,
+  method,
+  path,
+  status_code,
+  latency_ms,
+  client_ip,
+  error_msg
+`;
 
 export async function queryLogs(params: LogQueryParams) {
   const ch = getClickHouseClient();
@@ -195,47 +267,9 @@ export async function queryLogs(params: LogQueryParams) {
   const offset = (params.page - 1) * params.page_size;
   const dataResult = await ch.query({
     query: `
-      SELECT
-        formatDateTime(ts, '%FT%T.%fZ') as timestamp,
-        instance_id,
-        instance_name,
-        upstream_name,
-        method,
-        path,
-        request_body,
-        response_body,
-        status_code,
-        latency_ms,
-        client_ip,
-        error_msg,
-        request_headers,
-        caller_request_headers,
-        response_headers,
-        caller_request_line,
-        upstream_request_line,
-        upstream_response_line,
-        caller_response_line
+      SELECT ${LIST_SELECT}
       FROM (
-        SELECT
-          timestamp as ts,
-          instance_id,
-          instance_name,
-          upstream_name,
-          method,
-          path,
-          request_body,
-          response_body,
-          status_code,
-          latency_ms,
-          client_ip,
-          error_msg,
-          request_headers,
-          caller_request_headers,
-          response_headers,
-          caller_request_line,
-          upstream_request_line,
-          upstream_response_line,
-          caller_response_line
+        SELECT ${LIST_INNER}
         FROM request_log
         WHERE ${whereClause}
         ORDER BY timestamp DESC
@@ -253,4 +287,15 @@ export async function queryLogs(params: LogQueryParams) {
     page: params.page,
     page_size: params.page_size,
   };
+}
+
+export async function queryLogById(requestId: string) {
+  const ch = getClickHouseClient();
+  const result = await ch.query({
+    query: "SELECT * FROM request_log WHERE request_id = {request_id:String} LIMIT 1",
+    query_params: { request_id: requestId },
+    format: "JSONEachRow",
+  });
+  const rows = await result.json();
+  return rows[0] ?? null;
 }

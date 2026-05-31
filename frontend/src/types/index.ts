@@ -45,19 +45,27 @@ export type UpdateInstancePayload = Partial<CreateInstancePayload>;
 
 export interface LogEntry {
   timestamp: string;
+  request_id: string;
   instance_id: string;
   instance_name: string;
+  upstream_id: string;
+  upstream_name: string;
+  protocol: string;
+  model: string;
+  stream: number;
   method: string;
   path: string;
-  upstream_name: string;
   status_code: number;
   latency_ms: number;
   client_ip: string;
+  error_msg: string | null;
+}
+
+export interface LogDetail extends LogEntry {
   request_body: string;
   response_body: string;
-  error_msg: string | null;
-  caller_request_headers: string;
   request_headers: string;
+  caller_request_headers: string;
   response_headers: string;
   caller_request_line: string;
   upstream_request_line: string;
