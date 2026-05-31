@@ -63,3 +63,25 @@ export const getLogDetail = (
   requestId: string
 ): Promise<AxiosResponse<import('../types').LogDetail>> =>
   api.get(`/logs/${requestId}`);
+
+// ---- Sessions ----
+
+export interface GetSessionsParams {
+  page: number;
+  page_size: number;
+}
+
+export const getInstanceSessions = (
+  instanceId: string,
+  params: GetSessionsParams
+): Promise<AxiosResponse<import('../types').SessionsResponse>> =>
+  api.get(`/instances/${instanceId}/analysis/sessions`, { params });
+
+export const getSessionRequests = (
+  sessionId: string,
+  instanceId: string,
+  params: GetSessionsParams
+): Promise<AxiosResponse<import('../types').LogsResponse>> =>
+  api.get('/analysis/sessions/requests', {
+    params: { session_id: sessionId, instance_id: instanceId, ...params },
+  });

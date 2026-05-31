@@ -24,6 +24,11 @@ export type UpdateUpstreamPayload = Partial<CreateUpstreamPayload>;
 
 export type AuthMode = 'fixed' | 'passthrough';
 
+export interface AnalysisConfig {
+  enabled: boolean;
+  sessionHeaderName?: string;
+}
+
 export interface Instance {
   id: number;
   name: string;
@@ -31,12 +36,16 @@ export interface Instance {
   authMode: AuthMode;
   pathPrefix: string;
   createdAt: string;
+  requestCount30d: number;
+  lastRequestAt: string | null;
+  analysisConfig: AnalysisConfig | null;
 }
 
 export type CreateInstancePayload = {
   name: string;
   upstream_id: number;
   auth_mode: AuthMode;
+  analysis_config?: AnalysisConfig;
 };
 
 export type UpdateInstancePayload = Partial<CreateInstancePayload>;
@@ -59,6 +68,7 @@ export interface LogEntry {
   latency_ms: number;
   client_ip: string;
   error_msg: string | null;
+  session_id: string;
 }
 
 export interface LogDetail extends LogEntry {
@@ -84,4 +94,20 @@ export interface LogFilters {
   status_code: number | undefined;
   instance_id: string | undefined;
   path_search: string;
+}
+
+// ---- Sessions ----
+
+export interface SessionSummary {
+  session_id: string;
+  instance_id: string;
+  instance_name: string;
+  request_count: number;
+  first_request_at: string;
+  last_request_at: string;
+}
+
+export interface SessionsResponse {
+  items: SessionSummary[];
+  total: number;
 }

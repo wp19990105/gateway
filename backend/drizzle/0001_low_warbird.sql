@@ -1,0 +1,1 @@
+ALTER TABLE "gateway_instance" ADD COLUMN "analysis_config" jsonb;

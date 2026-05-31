@@ -135,6 +135,7 @@ export interface LogData {
   protocol: string;
   model: string;
   stream: number;
+  session_id: string;
 }
 
 export async function insertLog(logData: LogData, logger?: { error: (msg: string, err: unknown) => void }): Promise<void> {
@@ -168,6 +169,7 @@ export async function insertLog(logData: LogData, logger?: { error: (msg: string
           protocol: logData.protocol || "",
           model: logData.model || extractModelFromBody(logData.request_body),
           stream: logData.stream ?? 0,
+          session_id: logData.session_id || "",
         },
       ],
       format: "JSONEachRow",
@@ -289,6 +291,33 @@ export async function queryLogs(params: LogQueryParams) {
   };
 }
 
+export interface InstanceStat {
+  instance_id: string;
+  request_count: string;
+  last_request_at: string | null;
+}
+
+export async function getInstanceStats(pathPrefixes: string[]): Promise<InstanceStat[]> {
+  if (pathPrefixes.length === 0) return [];
+
+  const ch = getClickHouseClient();
+  const result = await ch.query({
+    query: `
+      SELECT
+        instance_id,
+        count() AS request_count,
+        max(timestamp) AS last_request_at
+      FROM request_log
+      WHERE instance_id IN ({prefixes:Array(String)})
+        AND timestamp >= now() - INTERVAL 30 DAY
+      GROUP BY instance_id
+    `,
+    query_params: { prefixes: pathPrefixes },
+    format: "JSONEachRow",
+  });
+  return result.json<InstanceStat>();
+}
+
 export async function queryLogById(requestId: string) {
   const ch = getClickHouseClient();
   const result = await ch.query({
@@ -298,4 +327,113 @@ export async function queryLogById(requestId: string) {
   });
   const rows = await result.json();
   return rows[0] ?? null;
+}
+
+export interface SessionSummary {
+  session_id: string;
+  instance_id: string;
+  instance_name: string;
+  request_count: number;
+  first_request_at: string;
+  last_request_at: string;
+}
+
+export interface SessionQueryParams {
+  instance_id: string;
+  page: number;
+  page_size: number;
+}
+
+export async function querySessions(params: SessionQueryParams) {
+  const ch = getClickHouseClient();
+  const queryParams: Record<string, unknown> = {
+    instance_id: params.instance_id,
+  };
+
+  const countResult = await ch.query({
+    query: `
+      SELECT count() AS total
+      FROM (
+        SELECT session_id
+        FROM session_summary
+        WHERE instance_id = {instance_id:String}
+        GROUP BY instance_id, session_id
+      )
+    `,
+    query_params: queryParams,
+    format: "JSONEachRow",
+  });
+  const countRows = await countResult.json<{ total: string }>();
+  const total = parseInt(countRows[0]?.total || "0", 10);
+
+  const offset = (params.page - 1) * params.page_size;
+  const dataResult = await ch.query({
+    query: `
+      SELECT
+        session_id,
+        {instance_id:String} AS instance_id,
+        any(instance_name) AS instance_name,
+        sum(request_count) AS request_count,
+        min(first_request_at) AS first_request_at,
+        max(last_request_at) AS last_request_at
+      FROM session_summary
+      WHERE instance_id = {instance_id:String}
+      GROUP BY instance_id, session_id
+      ORDER BY last_request_at DESC
+      LIMIT ${params.page_size} OFFSET ${offset}
+    `,
+    query_params: queryParams,
+    format: "JSONEachRow",
+  });
+  const items = await dataResult.json<SessionSummary>();
+
+  return { items, total, page: params.page, page_size: params.page_size };
+}
+
+export interface SessionRequestQueryParams {
+  session_id: string;
+  instance_id: string;
+  page: number;
+  page_size: number;
+}
+
+export async function querySessionRequests(params: SessionRequestQueryParams) {
+  const ch = getClickHouseClient();
+  const queryParams: Record<string, unknown> = {
+    session_id: params.session_id,
+    instance_id: params.instance_id,
+  };
+
+  const countResult = await ch.query({
+    query: `
+      SELECT count() AS total
+      FROM request_log
+      WHERE session_id = {session_id:String}
+        AND instance_id = {instance_id:String}
+    `,
+    query_params: queryParams,
+    format: "JSONEachRow",
+  });
+  const countRows = await countResult.json<{ total: string }>();
+  const total = parseInt(countRows[0]?.total || "0", 10);
+
+  const offset = (params.page - 1) * params.page_size;
+  const dataResult = await ch.query({
+    query: `
+      SELECT ${LIST_SELECT}
+      FROM (
+        SELECT ${LIST_INNER}
+        FROM request_log
+        WHERE session_id = {session_id:String}
+          AND instance_id = {instance_id:String}
+        ORDER BY timestamp ASC
+        LIMIT ${params.page_size} OFFSET ${offset}
+      )
+    `,
+    query_params: queryParams,
+    format: "JSONEachRow",
+  });
+  const items = await dataResult.json();
+
+  return { items, total, page: params.page, page_size: params.page_size };
 }

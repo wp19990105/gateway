@@ -333,6 +333,7 @@ function makeLog(overrides: Partial<LogData> & { timestampOffsetMs?: number } = 
     protocol: "openai",
     model: "gpt-4",
     stream: 0,
+    session_id: "",
     ...rest,
   };
 }

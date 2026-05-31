@@ -14,6 +14,8 @@ const server = setupServer(
         authMode: "fixed",
         pathPrefix: "abc123",
         createdAt: "2025-01-01T00:00:00Z",
+        requestCount30d: 42,
+        lastRequestAt: "2025-06-01T12:00:00Z",
       },
     ])
   ),

@@ -69,6 +69,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           protocol: "",
           model: "",
           stream: 0,
+          session_id: "",
         };
         await insertLog(logEntry, fastify.log);
         return reply.status(502).send({ detail: "Instance not found" });
@@ -76,6 +77,14 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
 
       const instance = row.gateway_instance;
       const upstream = row.upstream_llm;
+
+      // Extract session_id from request headers when analysis is enabled
+      const analysisConfig = instance.analysisConfig as { enabled: boolean; sessionHeaderName?: string } | null;
+      let sessionId = "";
+      if (analysisConfig?.enabled && analysisConfig.sessionHeaderName) {
+        const rawVal = request.headers[analysisConfig.sessionHeaderName.toLowerCase()];
+        sessionId = Array.isArray(rawVal) ? rawVal[0] : (rawVal ?? "");
+      }
 
       // Build target URL
       const baseUrl = upstream.baseUrl.replace(/\/$/, "");
@@ -186,6 +195,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
               protocol: upstream.protocol,
               model: extractModelFromBody(requestBodyStr),
               stream: 1,
+              session_id: sessionId,
             }, fastify.log).catch((err) => fastify.log.error("Stream log error:", err));
           }
           return;
@@ -233,6 +243,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           protocol: upstream.protocol,
           model: extractModelFromBody(requestBodyStr),
           stream: 0,
+          session_id: sessionId,
         }, fastify.log);
 
         return reply
@@ -277,6 +288,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           protocol: upstream.protocol,
           model: extractModelFromBody(requestBodyStr),
           stream: 0,
+          session_id: sessionId,
         }, fastify.log);
 
         return reply.status(statusCode).send({ detail: errorMsg });

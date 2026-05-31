@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Table, Button, Modal, Form, Input, Select, Space, message, Popconfirm, Tooltip, Drawer, Typography, theme } from 'antd';
+import { Table, Button, Modal, Form, Input, Select, Switch, Space, message, Popconfirm, Tooltip, Drawer, Typography, theme } from 'antd';
 import { CopyOutlined, BugOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { getInstances, createInstance, updateInstance, deleteInstance } from '../services/api';
@@ -10,6 +10,8 @@ interface InstanceFormValues {
   name: string;
   upstream_id: number;
   auth_mode: 'fixed' | 'passthrough';
+  analysis_enabled: boolean;
+  analysis_session_header: string;
 }
 
 const InstancePage = () => {
@@ -46,6 +48,8 @@ const InstancePage = () => {
       name: record.name,
       upstream_id: record.upstreamId,
       auth_mode: record.authMode,
+      analysis_enabled: record.analysisConfig?.enabled ?? false,
+      analysis_session_header: record.analysisConfig?.sessionHeaderName ?? '',
     });
     setModalVisible(true);
   };
@@ -53,11 +57,19 @@ const InstancePage = () => {
   const handleOk = async () => {
     try {
       const values = await form.validateFields();
+      const payload = {
+        name: values.name,
+        upstream_id: values.upstream_id,
+        auth_mode: values.auth_mode,
+        analysis_config: values.analysis_enabled
+          ? { enabled: true, sessionHeaderName: values.analysis_session_header || undefined }
+          : { enabled: false },
+      };
       if (editingRecord) {
-        await updateInstance(editingRecord.id, values);
+        await updateInstance(editingRecord.id, payload);
         message.success('更新成功');
       } else {
-        await createInstance(values);
+        await createInstance(payload);
         message.success('创建成功');
       }
       setModalVisible(false);
@@ -146,6 +158,8 @@ const InstancePage = () => {
         );
       }
     },
+    { title: '最近30天请求数', dataIndex: 'requestCount30d' },
+    { title: '最近请求时间', dataIndex: 'lastRequestAt', render: (v: string | null) => v ? new Date(v).toLocaleString() : '-' },
     { title: '创建时间', dataIndex: 'createdAt', render: (v: string) => new Date(v).toLocaleString() },
     {
       title: '操作',
@@ -190,6 +204,22 @@ const InstancePage = () => {
                 { value: 'passthrough', label: 'passthrough - 透传客户端 Key' },
               ]}
             />
+          </Form.Item>
+          <Form.Item name="analysis_enabled" label="应用分析" valuePropName="checked">
+            <Switch />
+          </Form.Item>
+          <Form.Item noStyle shouldUpdate={(prev, cur) => prev.analysis_enabled !== cur.analysis_enabled}>
+            {({ getFieldValue }) =>
+              getFieldValue('analysis_enabled') ? (
+                <Form.Item
+                  name="analysis_session_header"
+                  label="Session ID 请求头"
+                  rules={[{ required: true, message: '请输入请求头字段名' }]}
+                >
+                  <Input placeholder="例如 X-Session-ID" />
+                </Form.Item>
+              ) : null
+            }
           </Form.Item>
         </Form>
       </Modal>

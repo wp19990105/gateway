@@ -3,6 +3,7 @@ import {
   uuid,
   varchar,
   timestamp,
+  jsonb,
 } from "drizzle-orm/pg-core";
 
 export const upstreamLLM = pgTable("upstream_llm", {
@@ -39,6 +40,7 @@ export const gatewayInstance = pgTable("gateway_instance", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).$defaultFn(
     () => new Date()
   ),
+  analysisConfig: jsonb("analysis_config"),
 });
 
 export type UpstreamLLM = typeof upstreamLLM.$inferSelect;

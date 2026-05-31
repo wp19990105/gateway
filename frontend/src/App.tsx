@@ -5,11 +5,13 @@ import {
   ApiOutlined,
   ClusterOutlined,
   AuditOutlined,
+  BarChartOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import UpstreamPage from './pages/UpstreamPage';
 import InstancePage from './pages/InstancePage';
 import LogPage from './pages/LogPage';
+import AnalysisPage from './pages/AnalysisPage';
 import logoPng from './assets/logo.png';
 import themeConfig from './theme';
 
@@ -19,12 +21,14 @@ const menuItems = [
   { key: '/upstreams', icon: <ApiOutlined />, label: <Link to="/upstreams">LLM管理</Link> },
   { key: '/instances', icon: <ClusterOutlined />, label: <Link to="/instances">网关实例</Link> },
   { key: '/logs', icon: <AuditOutlined />, label: <Link to="/logs">日志审计</Link> },
+  { key: '/analysis', icon: <BarChartOutlined />, label: <Link to="/analysis">日志分析</Link> },
 ];
 
 const breadcrumbMap: Record<string, string> = {
   '/upstreams': 'LLM管理',
   '/instances': '网关实例',
   '/logs': '日志审计',
+  '/analysis': '日志分析',
 };
 
 function getBreadcrumbItems(pathname: string) {
@@ -107,6 +111,7 @@ function AppLayout() {
             <Route path="/upstreams" element={<UpstreamPage />} />
             <Route path="/instances" element={<InstancePage />} />
             <Route path="/logs" element={<LogPage />} />
+            <Route path="/analysis" element={<AnalysisPage />} />
             <Route path="/" element={<Navigate to="/upstreams" replace />} />
           </Routes>
         </Content>

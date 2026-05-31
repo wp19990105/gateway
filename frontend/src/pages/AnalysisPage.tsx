@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'react';
+import { Layout, Menu, Table, Button, Drawer, message } from 'antd';
+import { BarChartOutlined } from '@ant-design/icons';
+import type { ColumnsType } from 'antd/es/table';
+import type { TablePaginationConfig } from 'antd';
+import { getInstances, getInstanceSessions, getSessionRequests, getLogDetail } from '../services/api';
+import type { Instance, SessionSummary, LogEntry, LogDetail } from '../types';
+import LogDetailDrawer from '../components/LogDetailDrawer';
+
+const { Sider, Content } = Layout;
+
+const AnalysisPage = () => {
+  const [instances, setInstances] = useState<Instance[]>([]);
+  const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
+  const [sessions, setSessions] = useState<SessionSummary[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionsPagination, setSessionsPagination] = useState({ current: 1, pageSize: 20, total: 0 });
+
+  // Session detail drawer
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [requests, setRequests] = useState<LogEntry[]>([]);
+
+  // Request detail within drawer
+  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const [requestDetail, setRequestDetail] = useState<LogDetail | null>(null);
+  const [requestDetailLoading, setRequestDetailLoading] = useState(false);
+
+  useEffect(() => {
+    getInstances()
+      .then((res) => {
+        const analysisInstances = res.data.filter((i) => i.analysisConfig?.enabled);
+        setInstances(analysisInstances);
+        if (analysisInstances.length > 0) {
+          setSelectedInstanceId(String(analysisInstances[0].id));
+        }
+      })
+      .catch(() => message.error('加载实例失败'));
+  }, []);
+
+  useEffect(() => {
+    if (selectedInstanceId) {
+      fetchSessions(1, 20);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedInstanceId]);
+
+  const fetchSessions = async (page = 1, pageSize = 20) => {
+    if (!selectedInstanceId) return;
+    setSessionsLoading(true);
+    try {
+      const res = await getInstanceSessions(selectedInstanceId, { page, page_size: pageSize });
+      setSessions(res.data.items);
+      setSessionsPagination({ current: page, pageSize, total: res.data.total });
+    } catch {
+      message.error('加载会话列表失败');
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
+  const openSessionDetail = async (session: SessionSummary) => {
+    setSelectedSessionId(session.session_id);
+    setDrawerOpen(true);
+    setSelectedRequestId(null);
+    setRequestDetail(null);
+    fetchSessionRequests(session.session_id);
+  };
+
+  const fetchSessionRequests = async (sessionId: string) => {
+    if (!selectedInstanceId) return;
+    try {
+      const res = await getSessionRequests(sessionId, selectedInstanceId, { page: 1, page_size: 100 });
+      setRequests(res.data.items);
+      if (res.data.items.length > 0) {
+        selectRequest(res.data.items[0].request_id);
+      }
+    } catch {
+      message.error('加载请求列表失败');
+    }
+  };
+
+  const selectRequest = async (requestId: string) => {
+    setSelectedRequestId(requestId);
+    setRequestDetailLoading(true);
+    try {
+      const res = await getLogDetail(requestId);
+      setRequestDetail(res.data);
+    } catch {
+      message.error('加载请求详情失败');
+    } finally {
+      setRequestDetailLoading(false);
+    }
+  };
+
+  const handleSessionsTableChange = (pag: TablePaginationConfig) => {
+    fetchSessions(pag.current!, pag.pageSize!);
+  };
+
+  const sessionColumns: ColumnsType<SessionSummary> = [
+    { title: 'Session ID', dataIndex: 'session_id', ellipsis: true, width: 200 },
+    { title: '请求数量', dataIndex: 'request_count', width: 100 },
+    { title: '首次请求时间', dataIndex: 'first_request_at', render: (v: string) => new Date(v).toLocaleString(), width: 180 },
+    { title: '最后请求时间', dataIndex: 'last_request_at', render: (v: string) => new Date(v).toLocaleString(), width: 180 },
+    {
+      title: '操作',
+      key: 'action',
+      width: 80,
+      render: (_: unknown, record: SessionSummary) => (
+        <Button type="link" size="small" onClick={() => openSessionDetail(record)}>
+          详情
+        </Button>
+      ),
+    },
+  ];
+
+  const selectedInstance = instances.find((i) => String(i.id) === selectedInstanceId);
+
+  return (
+    <Layout style={{ height: '100%', background: '#fff' }}>
+      <Sider width={240} theme="light" style={{ borderRight: '1px solid #f0f0f0', overflow: 'auto' }}>
+        <div style={{ padding: '12px 16px', fontWeight: 600, fontSize: 14, color: '#999' }}>网关引擎</div>
+        <Menu
+          mode="inline"
+          selectedKeys={selectedInstanceId ? [selectedInstanceId] : []}
+          onClick={({ key }) => setSelectedInstanceId(key)}
+          items={instances.map((i) => ({
+            key: String(i.id),
+            icon: <BarChartOutlined />,
+            label: i.name,
+          }))}
+        />
+      </Sider>
+      <Content style={{ padding: '16px 24px', overflow: 'auto' }}>
+        <div style={{ marginBottom: 12, fontSize: 16, fontWeight: 500 }}>
+          {selectedInstance ? `${selectedInstance.name} - 会话列表` : '会话列表'}
+        </div>
+        <Table
+          columns={sessionColumns}
+          dataSource={sessions}
+          rowKey="session_id"
+          loading={sessionsLoading}
+          pagination={sessionsPagination}
+          onChange={handleSessionsTableChange}
+          scroll={{ x: 740 }}
+        />
+
+        <Drawer
+          title={selectedSessionId ? `会话 ${selectedSessionId} 的请求列表` : '会话详情'}
+          placement="right"
+          size={1100}
+          open={drawerOpen}
+          onClose={() => {
+            setDrawerOpen(false);
+            setSelectedSessionId(null);
+            setSelectedRequestId(null);
+            setRequestDetail(null);
+          }}
+        >
+          <Layout style={{ height: '100%', background: '#fff' }}>
+            <Sider width={240} theme="light" style={{ borderRight: '1px solid #f0f0f0', overflow: 'auto' }}>
+              <div style={{ padding: '8px 12px', fontWeight: 600, fontSize: 13, color: '#999' }}>请求列表</div>
+              <Menu
+                mode="inline"
+                selectedKeys={selectedRequestId ? [selectedRequestId] : []}
+                onClick={({ key }) => selectRequest(key)}
+                items={requests.map((r) => ({
+                  key: r.request_id,
+                  label: r.request_id,
+                }))}
+              />
+            </Sider>
+            <Content style={{ padding: '12px 16px', overflow: 'auto' }}>
+              {requestDetailLoading && <div style={{ textAlign: 'center', padding: 48 }}>加载中...</div>}
+              {!requestDetailLoading && requestDetail && <LogDetailDrawer record={requestDetail} />}
+              {!requestDetailLoading && !requestDetail && (
+                <div style={{ textAlign: 'center', padding: 48, color: '#999' }}>请选择左侧请求查看详情</div>
+              )}
+            </Content>
+          </Layout>
+        </Drawer>
+      </Content>
+    </Layout>
+  );
+};
+
+export default AnalysisPage;
