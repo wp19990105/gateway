@@ -371,7 +371,7 @@ export async function querySessions(params: SessionQueryParams) {
     query: `
       SELECT
         session_id,
-        {instance_id:String} AS instance_id,
+        instance_id,
         any(instance_name) AS instance_name,
         sum(request_count) AS request_count,
         min(first_request_at) AS first_request_at,

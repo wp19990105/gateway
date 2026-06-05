@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Layout, Menu, Table, Button, Drawer, message } from 'antd';
 import { BarChartOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -15,6 +15,7 @@ const AnalysisPage = () => {
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [sessionsPagination, setSessionsPagination] = useState({ current: 1, pageSize: 20, total: 0 });
+  const fetchSeqRef = useRef(0);
 
   // Session detail drawer
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -32,7 +33,7 @@ const AnalysisPage = () => {
         const analysisInstances = res.data.filter((i) => i.analysisConfig?.enabled);
         setInstances(analysisInstances);
         if (analysisInstances.length > 0) {
-          setSelectedInstanceId(String(analysisInstances[0].id));
+          setSelectedInstanceId(analysisInstances[0].pathPrefix);
         }
       })
       .catch(() => message.error('加载实例失败'));
@@ -47,15 +48,22 @@ const AnalysisPage = () => {
 
   const fetchSessions = async (page = 1, pageSize = 20) => {
     if (!selectedInstanceId) return;
+    const seq = ++fetchSeqRef.current;
+    setSessions([]);
     setSessionsLoading(true);
     try {
       const res = await getInstanceSessions(selectedInstanceId, { page, page_size: pageSize });
+      if (seq !== fetchSeqRef.current) return;
       setSessions(res.data.items);
       setSessionsPagination({ current: page, pageSize, total: res.data.total });
     } catch {
+      if (seq !== fetchSeqRef.current) return;
+      setSessions([]);
       message.error('加载会话列表失败');
     } finally {
-      setSessionsLoading(false);
+      if (seq === fetchSeqRef.current) {
+        setSessionsLoading(false);
+      }
     }
   };
 
@@ -114,7 +122,7 @@ const AnalysisPage = () => {
     },
   ];
 
-  const selectedInstance = instances.find((i) => String(i.id) === selectedInstanceId);
+  const selectedInstance = instances.find((i) => i.pathPrefix === selectedInstanceId);
 
   return (
     <Layout style={{ height: '100%', background: '#fff' }}>
@@ -125,7 +133,7 @@ const AnalysisPage = () => {
           selectedKeys={selectedInstanceId ? [selectedInstanceId] : []}
           onClick={({ key }) => setSelectedInstanceId(key)}
           items={instances.map((i) => ({
-            key: String(i.id),
+            key: i.pathPrefix,
             icon: <BarChartOutlined />,
             label: i.name,
           }))}
