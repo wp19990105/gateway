@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Table, Input, Select, DatePicker, Space, Button, message, Drawer, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TablePaginationConfig } from 'antd';
@@ -30,6 +30,7 @@ const LogPage = () => {
   const [detailRecord, setDetailRecord] = useState<LogDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const fetchIdRef = useRef(0);
 
   const openDetail = async (record: LogEntry) => {
     setDrawerOpen(true);
@@ -50,6 +51,7 @@ const LogPage = () => {
   };
 
   const fetchLogs = async (page = 1, pageSize = 20) => {
+    const fetchId = ++fetchIdRef.current;
     setLoading(true);
     try {
       const params = {
@@ -62,12 +64,16 @@ const LogPage = () => {
         path_search: filters.path_search || undefined,
       };
       const res = await getLogs(params);
+      if (fetchId !== fetchIdRef.current) return;
       setLogs(res.data.items);
-      setPagination(prev => ({ ...prev, current: page, total: res.data.total }));
+      setPagination({ current: page, pageSize, total: res.data.total });
     } catch {
+      if (fetchId !== fetchIdRef.current) return;
       message.error("加载失败");
     } finally {
-      setLoading(false);
+      if (fetchId === fetchIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -76,6 +82,7 @@ const LogPage = () => {
   }, []);
 
   useEffect(() => {
+    setPagination(prev => ({ ...prev, current: 1 }));
     fetchLogs(1, pagination.pageSize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters]);
@@ -109,6 +116,7 @@ const LogPage = () => {
   ];
 
   const handleTableChange = (pag: TablePaginationConfig) => {
+    setPagination(prev => ({ ...prev, current: pag.current!, pageSize: pag.pageSize! }));
     fetchLogs(pag.current!, pag.pageSize!);
   };
 
@@ -167,6 +175,7 @@ const LogPage = () => {
         open={drawerOpen}
         onClose={closeDetail}
         loading={detailLoading}
+        closable={{ placement: 'end' }}
       >
         {detailRecord && <LogDetailDrawer record={detailRecord} />}
       </Drawer>

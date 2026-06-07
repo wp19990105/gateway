@@ -164,6 +164,7 @@ const AnalysisPage = () => {
             setSelectedRequestId(null);
             setRequestDetail(null);
           }}
+          closable={{ placement: 'end' }}
         >
           <Layout style={{ height: '100%', background: '#fff' }}>
             <Sider width={240} theme="light" style={{ borderRight: '1px solid #f0f0f0', overflow: 'auto' }}>

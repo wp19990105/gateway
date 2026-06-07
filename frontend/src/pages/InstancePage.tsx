@@ -228,6 +228,7 @@ const InstancePage = () => {
         open={debugDrawerOpen}
         onClose={() => setDebugDrawerOpen(false)}
         size="large"
+        closable={{ placement: 'end' }}
       >
         {debugInstance && (
           <div>

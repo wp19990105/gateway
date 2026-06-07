@@ -306,7 +306,7 @@ export async function getInstanceStats(pathPrefixes: string[]): Promise<Instance
       SELECT
         instance_id,
         count() AS request_count,
-        max(timestamp) AS last_request_at
+        formatDateTime(max(timestamp), '%FT%T.%fZ') AS last_request_at
       FROM request_log
       WHERE instance_id IN ({prefixes:Array(String)})
         AND timestamp >= now() - INTERVAL 30 DAY
@@ -321,7 +321,14 @@ export async function getInstanceStats(pathPrefixes: string[]): Promise<Instance
 export async function queryLogById(requestId: string) {
   const ch = getClickHouseClient();
   const result = await ch.query({
-    query: "SELECT * FROM request_log WHERE request_id = {request_id:String} LIMIT 1",
+    query: `
+	      SELECT
+	        * EXCEPT timestamp,
+	        formatDateTime(timestamp, '%FT%T.%fZ') as timestamp
+	      FROM request_log
+	      WHERE request_id = {request_id:String}
+	      LIMIT 1
+	    `,
     query_params: { request_id: requestId },
     format: "JSONEachRow",
   });
@@ -372,10 +379,10 @@ export async function querySessions(params: SessionQueryParams) {
       SELECT
         session_id,
         instance_id,
-        any(instance_name) AS instance_name,
-        sum(request_count) AS request_count,
-        min(first_request_at) AS first_request_at,
-        max(last_request_at) AS last_request_at
+        anyMerge(instance_name) AS instance_name,
+        countMerge(request_count) AS request_count,
+        formatDateTime(minMerge(first_request_at), '%FT%T.%fZ') AS first_request_at,
+        formatDateTime(maxMerge(last_request_at), '%FT%T.%fZ') AS last_request_at
       FROM session_summary
       WHERE instance_id = {instance_id:String}
       GROUP BY instance_id, session_id
