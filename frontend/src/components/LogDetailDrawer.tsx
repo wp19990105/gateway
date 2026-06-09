@@ -4,6 +4,8 @@ import { CopyOutlined, WarningOutlined } from '@ant-design/icons';
 import type { LogDetail } from '../types';
 import { SEMANTIC_COLORS } from '../theme';
 import { reconstructStream, isStreamingResponse } from '../utils/streamReconstruction';
+import TimelineView from './TimelineView';
+import SequenceDiagramView from './SequenceDiagramView';
 
 const formatHttpMessage = (line: string, headers: string, body: string): string => {
   const parts: string[] = [line || ''];
@@ -85,7 +87,7 @@ const StageSection = ({ title, line, headers, body, isStreaming, requestPath }: 
   return (
     <div style={{ marginBottom: 24 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <Typography.Title level={5} style={{ margin: 0 }}>{title}</Typography.Title>
+        <Typography.Text strong style={{ fontSize: 14 }}>{title}</Typography.Text>
         <Space size="small">
           {showStreamToggle && (
             <>
@@ -131,20 +133,23 @@ const StageSection = ({ title, line, headers, body, isStreaming, requestPath }: 
 
 const LogDetailDrawer = ({ record }: { record: LogDetail }) => {
   const [viewMode, setViewMode] = useState<'caller-gateway' | 'gateway-upstream'>('caller-gateway');
+  const [timelineMode, setTimelineMode] = useState<'timeline' | 'sequence'>('timeline');
 
   const isCallerGateway = viewMode === 'caller-gateway';
 
-  const leftTitle = isCallerGateway ? '调用方发送给网关的请求' : '网关转发给上游 LLM 的请求';
-  const leftLine = isCallerGateway ? record.caller_request_line : record.upstream_request_line;
-  const leftHeaders = isCallerGateway ? record.caller_request_headers : record.request_headers;
+  const requestTitle = isCallerGateway ? '调用方发送给网关的请求' : '网关转发给上游 LLM 的请求';
+  const requestLine = isCallerGateway ? record.caller_request_line : record.upstream_request_line;
+  const requestHeaders = isCallerGateway ? record.caller_request_headers : record.request_headers;
 
-  const rightTitle = isCallerGateway ? '网关返回给调用方的响应' : '上游 LLM 返回给网关的响应';
-  const rightLine = isCallerGateway ? record.caller_response_line : record.upstream_response_line;
+  const responseTitle = isCallerGateway ? '网关返回给调用方的响应' : '上游 LLM 返回给网关的响应';
+  const responseLine = isCallerGateway ? record.caller_response_line : record.upstream_response_line;
 
   const responseIsStreaming = isStreamingResponse(record.response_headers, record.response_body);
 
   return (
     <>
+      {/* 上：基本信息 */}
+      <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 12 }}>基本信息</Typography.Title>
       <Descriptions column={3} size="small" bordered style={{ marginBottom: 24 }}>
         <Descriptions.Item label="时间">
           {new Date(record.timestamp).toLocaleString()}
@@ -166,8 +171,11 @@ const LogDetailDrawer = ({ record }: { record: LogDetail }) => {
         )}
       </Descriptions>
 
-      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'center' }}>
+      {/* 中：原始日志，由 Segmented 切换视角 */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+        <Typography.Title level={5} style={{ margin: 0 }}>原始日志</Typography.Title>
         <Segmented
+          size="small"
           value={viewMode}
           onChange={(val) => setViewMode(val as typeof viewMode)}
           options={[
@@ -179,11 +187,32 @@ const LogDetailDrawer = ({ record }: { record: LogDetail }) => {
 
       <div style={{ display: 'flex', gap: 16 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <StageSection title={leftTitle} line={leftLine} headers={leftHeaders} body={record.request_body} />
+          <StageSection title={requestTitle} line={requestLine} headers={requestHeaders} body={record.request_body} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <StageSection title={rightTitle} line={rightLine} headers={record.response_headers} body={record.response_body} isStreaming={responseIsStreaming} requestPath={record.path} />
+          <StageSection title={responseTitle} line={responseLine} headers={record.response_headers} body={record.response_body} isStreaming={responseIsStreaming} requestPath={record.path} />
         </div>
+      </div>
+
+      {/* 下：执行链路 */}
+      <div style={{ marginTop: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+          <Typography.Title level={5} style={{ margin: 0 }}>执行链路</Typography.Title>
+          <Segmented
+            size="small"
+            value={timelineMode}
+            onChange={(val) => setTimelineMode(val as typeof timelineMode)}
+            options={[
+              { label: '时间线', value: 'timeline' },
+              { label: '序列图', value: 'sequence' },
+            ]}
+          />
+        </div>
+        {timelineMode === 'timeline' ? (
+          <TimelineView events={record.timeline || []} />
+        ) : (
+          <SequenceDiagramView dsl={record.timeline_dsl || ''} />
+        )}
       </div>
     </>
   );

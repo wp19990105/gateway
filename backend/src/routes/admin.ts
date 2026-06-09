@@ -12,6 +12,7 @@ import {
 } from "../validation.js";
 import { queryLogs, queryLogById, getInstanceStats, querySessions, querySessionRequests } from "../clickhouse.js";
 import { sessionQuerySchema, sessionRequestQuerySchema } from "../validation.js";
+import { computeTimeline, generateSequenceDSL } from "../timeline.js";
 
 export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.setErrorHandler((error: FastifyError, _request, reply) => {
@@ -199,7 +200,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     return queryLogs(params);
   });
 
-  fastify.get<{ Params: { requestId: string } }>(
+  fastify.get<{ Params: { requestId: string }; Querystring: { timeline?: string } }>(
     "/logs/:requestId",
     async (request, reply) => {
       const row = await queryLogById(request.params.requestId);
@@ -207,6 +208,18 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
         reply.status(404);
         return { detail: "Log not found" };
       }
+
+      if (request.query.timeline === 'true') {
+        const events = computeTimeline(
+          String((row as Record<string, unknown>).request_body ?? ''),
+          String((row as Record<string, unknown>).response_body ?? ''),
+          String((row as Record<string, unknown>).protocol ?? ''),
+          String((row as Record<string, unknown>).path ?? ''),
+        );
+        const timeline_dsl = generateSequenceDSL(events);
+        return { ...row, timeline: events, timeline_dsl };
+      }
+
       return row;
     }
   );

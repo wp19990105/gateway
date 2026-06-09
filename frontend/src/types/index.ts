@@ -81,6 +81,8 @@ export interface LogDetail extends LogEntry {
   upstream_request_line: string;
   upstream_response_line: string;
   caller_response_line: string;
+  timeline?: TimelineEvent[];
+  timeline_dsl?: string;
 }
 
 export interface LogsResponse {
@@ -94,6 +96,17 @@ export interface LogFilters {
   status_code: number | undefined;
   instance_id: string | undefined;
   path_search: string;
+}
+
+// ---- Timeline ----
+
+export interface TimelineEvent {
+  type: 'system' | 'user-input' | 'llm-response' | 'tool-call' | 'tool-result';
+  label: string;
+  content: string;
+  toolName?: string;
+  toolArgs?: string;
+  turnIndex: number;
 }
 
 // ---- Sessions ----

@@ -62,7 +62,7 @@ export const getLogs = (
 export const getLogDetail = (
   requestId: string
 ): Promise<AxiosResponse<import('../types').LogDetail>> =>
-  api.get(`/logs/${requestId}`);
+  api.get(`/logs/${requestId}`, { params: { timeline: 'true' } });
 
 // ---- Sessions ----
 
