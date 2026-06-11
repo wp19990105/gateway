@@ -50,6 +50,22 @@ backend:8000 → Fastify
   └── /health       — 健康检查
 ```
 
+## 项目文档（docs/）
+
+[docs/](docs/) 按类型和模块组织，Claude 执行任务时按需加载，不要全量读取：
+
+| 目录 | 用途 | 何时加载 |
+|---|---|---|
+| `docs/requirements/proxy/` | 反向代理需求 | 修改代理路由、认证、转发逻辑时 |
+| `docs/requirements/observability/` | 日志与可观测需求 | 修改日志解析、timeline、分析页面时 |
+| `docs/requirements/testing/` | Mock 服务需求 | 修改 mock 服务、E2E 测试时 |
+| `docs/architecture/` | 系统架构设计 | 理解整体部署、数据模型、请求链路时 |
+| `docs/specs/` | 技术规范（代码风格、前端设计等） | 代码评审、统一风格时 |
+| `docs/templates/` | 新建文档的模板 | 需要新增文档时 |
+| `docs/decisions/` | 技术决策记录（ADR） | 需要了解历史决策时 |
+
+入口文件 [docs/README.md](docs/README.md) 有完整索引。
+
 ## 通用规范
 
 - **TypeScript 严格模式**：所有子项目 `tsconfig.json` 均启用 `strict: true`
