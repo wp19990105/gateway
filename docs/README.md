@@ -11,7 +11,6 @@
 | 架构 | `architecture/` | 整体怎么搭 — 系统级、跨子系统的全局设计 | 全局 |
 | 规范 | `specs/` | 代码风格、命名约定等约定性文档 | 全局 |
 | 决策 | `decisions/` | 技术决策记录（ADR） | 全局 |
-| 模板 | `templates/` | 文档模板，供新建文档时拷贝 | — |
 
 ### 需求/方案文档的分层（requirements/ + solutions/）
 
@@ -24,10 +23,13 @@ requirements/proxy/              solutions/proxy/
 └── admin-instance.md (详细)
 
 requirements/observability/      solutions/observability/
-├── 流式响应还原方案.md            (待补：执行链路时间线设计)
-└── 执行链路重建方案.md
+├── overview.md (概要)           ├── log-audit.md
+├── log-audit.md (详细)          ├── stream-reconstruction.md
+├── stream-reconstruction.md (详细) ├── execution-timeline.md
+├── execution-timeline.md (详细) └── session-analysis.md
+└── session-analysis.md (详细)
 
-API 接口文档由 Swagger 自动生成 → http://localhost:8000/api/docs
+API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 ```
 
 - **概要需求文档**：描述该模块的完整范围和边界
@@ -38,12 +40,11 @@ API 接口文档由 Swagger 自动生成 → http://localhost:8000/api/docs
 
 | 文档类型 | 命名方式 | 示例 |
 |---|---|---|
-| 需求文档 | `小写-kebab-case.md` 或 `中文描述.md` | `gateway-proxy.md`、`流式响应还原方案.md` |
+| 需求文档 | `小写-kebab-case.md` | `gateway-proxy.md`、`stream-reconstruction.md` |
 | 方案文档 | `小写-kebab-case.md` | `runtime.md` |
 | 架构文档 | `小写-kebab-case.md` | `system-overview.md` |
 | 技术规范 | `小写-kebab-case.md` | `code-style.md`、`frontend-design.md` |
 | ADR | `ADR-NNN-简短描述.md` | `ADR-001-代理请求URL路径去重.md` |
-| 模板 | `小写-kebab-case.md` | `architecture.md` |
 
 原则：
 - 英文文件名优先，除非中文更直观（如特定方案名称）
@@ -74,10 +75,13 @@ API 接口文档由 Swagger 自动生成 → http://localhost:8000/api/docs
 
 ### 日志与可观测（observability/）
 
-| 文件 | 简介 | 状态 |
-|---|---|---|
-| [流式响应还原](requirements/observability/流式响应还原方案.md) | SSE 流式响应动态恢复为非流式协议结构 | 已实现 |
-| [执行链路重建](requirements/observability/AI%20应用执行链路重建（Execution%20Timeline）方案.md) | 基于单条日志构建执行时间线可视化 | 已实现 |
+| 文档 | 层级 | 简介 | 状态 |
+|---|---|---|---|
+| [overview](requirements/observability/overview.md) | 概要 | 日志与可观测模块范围：审计、流式还原、执行链路、会话分析 | 已实现 |
+| ├ [log-audit](requirements/observability/log-audit.md) | 详细 | 日志列表查询筛选、详情双视角报文查看 | 已实现 |
+| ├ [stream-reconstruction](requirements/observability/stream-reconstruction.md) | 详细 | SSE 流式响应还原为结构化 JSON，Raw/Reconstructed 双视图 | 已实现 |
+| ├ [execution-timeline](requirements/observability/execution-timeline.md) | 详细 | 基于请求/响应重建执行时间线和序列图 | 已实现 |
+| └ [session-analysis](requirements/observability/session-analysis.md) | 详细 | 按 session_id 聚合会话，浏览会话内请求序列 | 已实现 |
 
 ### 测试支撑（testing/）
 
@@ -87,7 +91,7 @@ API 接口文档由 Swagger 自动生成 → http://localhost:8000/api/docs
 
 ## 技术方案（solutions/）
 
-API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `http://localhost:8000/api/docs`。
+API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `http://localhost/api/docs`。
 
 ### 反向代理（proxy/）
 
@@ -97,7 +101,12 @@ API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `htt
 
 ### 日志与可观测（observability/）
 
-暂无独立方案文档（执行链路时间线设计待补）。
+| 文档 | 层级 | 简介 | 状态 |
+|---|---|---|---|
+| [log-audit](solutions/observability/log-audit.md) | 方案 | 日志列表查询、详情 API、双视角报文、前端组件 | 已实现 |
+| [stream-reconstruction](solutions/observability/stream-reconstruction.md) | 方案 | SSE 解析、协议检测、OpenAI/Anthropic 流式还原算法 | 已实现 |
+| [execution-timeline](solutions/observability/execution-timeline.md) | 方案 | Timeline 事件提取、Mermaid DSL 生成、前后端展示组件 | 已实现 |
+| [session-analysis](solutions/observability/session-analysis.md) | 方案 | AggregatingMergeTree 物化视图、会话聚合查询、前端页面 | 已实现 |
 
 ## 架构设计（architecture/）
 
@@ -130,10 +139,4 @@ API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `htt
 |---|---|
 | [tmp](tmp.md) | 临时问题描述，通过 @ 引用供 Claude 使用 |
 
-## 模板（templates/）
 
-新建文档时从 `templates/` 拷贝对应模板：
-
-| 模板 | 适用场景 |
-|---|---|
-| [architecture](templates/architecture.md) | 架构设计文档 |

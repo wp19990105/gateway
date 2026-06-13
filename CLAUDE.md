@@ -66,7 +66,7 @@ backend:8000 → Fastify
 | `docs/decisions/` | 技术决策记录（ADR） | 需要了解历史决策时 |
 | `docs/templates/` | 新建文档的模板 | 需要新增文档时 |
 
-**API 接口文档**由 `@fastify/swagger` 自动生成，启动后端后访问 `http://localhost:8000/api/docs`，无需手动维护。
+**API 接口文档**由 `@fastify/swagger` 自动生成，启动后端后访问 `http://localhost/api/docs`，无需手动维护。
 
 入口文件 [docs/README.md](docs/README.md) 有完整索引。
 
