@@ -1,12 +1,21 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import swagger from "@fastify/swagger";
+import swaggerUi from "@fastify/swagger-ui";
 import { initDB, closeDB, checkDB } from "./db.js";
 import { initClickHouse, closeClickHouse, pingClickHouse } from "./clickhouse.js";
 import { adminRoutes } from "./routes/admin.js";
 import { proxyRoutes } from "./routes/proxy.js";
 import settings from "./config.js";
 
-const fastify = Fastify({ logger: true });
+const fastify = Fastify({
+  logger: true,
+  ajv: {
+    customOptions: {
+      coerceTypes: true,
+    },
+  },
+});
 
 await fastify.register(cors, {
   origin: "*",
@@ -14,9 +23,31 @@ await fastify.register(cors, {
   allowedHeaders: ["*"],
 });
 
+// OpenAPI docs (registered before routes so it can inspect their schemas)
+await fastify.register(swagger, {
+  openapi: {
+    info: {
+      title: "LLM Gateway Admin API",
+      description: "管理上游 LLM 提供商、网关实例，查询请求日志与会话分析",
+      version: "1.0.0",
+    },
+    tags: [
+      { name: "Upstreams", description: "上游 LLM 提供商管理" },
+      { name: "Instances", description: "网关实例管理" },
+      { name: "Logs", description: "请求日志查询" },
+      { name: "Sessions", description: "会话分析" },
+    ],
+  },
+});
+
 // Register routes
 await fastify.register(adminRoutes, { prefix: "/api/admin" });
 await fastify.register(proxyRoutes, { prefix: settings.gatewayBasePath });
+
+// Swagger UI
+await fastify.register(swaggerUi, {
+  routePrefix: "/api/docs",
+});
 
 // Health check
 fastify.get("/health", async (_request, reply) => {

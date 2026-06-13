@@ -23,6 +23,7 @@ pnpm run test:watch # vitest watch 模式
 ```
 backend:8000 → Fastify
   ├── /api/admin/*  (adminRoutes)    — CRUD 管理上游和实例，查询日志
+  ├── /api/docs     (Swagger UI)     — 自动生成的 OpenAPI 接口文档
   ├── /gateway/*    (proxyRoutes)    — LLM 反向代理，转发到上游
   └── /health                        — 健康检查（检查 Postgres + ClickHouse 连通性）
 ```
@@ -31,14 +32,15 @@ backend:8000 → Fastify
 
 | 文件 | 职责 |
 |---|---|
-| `index.ts` | Fastify 应用入口，生命周期管理 DB 初始化和 ClickHouse 连接 |
+| `index.ts` | Fastify 应用入口，生命周期管理 DB 初始化和 ClickHouse 连接，注册 Swagger |
 | `config.ts` | 环境变量配置，从 `process.env` 读取；导出 `settings` 对象和拼接好的 `DATABASE_URL`（供 Drizzle Kit 使用） |
 | `db.ts` | pg Pool + Drizzle ORM 初始化，启动时自动运行 Drizzle Kit 迁移 |
 | `schema.ts` | Drizzle 表定义：`upstreamLLM`、`gatewayInstance` |
-| `validation.ts` | Zod 请求/响应校验 schema |
-| `routes/admin.ts` | Admin REST API（CRUD upstreams、instances、logs） |
+| `validation.ts` | Zod 校验 schema + `zod-to-json-schema` 导出的 JSON Schema（供 Fastify route schema 和 Swagger 使用） |
+| `routes/admin.ts` | Admin REST API，各路由通过 `schema` 选项声明入参 JSON Schema，Fastify 自动校验 |
 | `routes/proxy.ts` | 核心代理逻辑：根据 instance 配置将请求转发到上游 LLM |
 | `clickhouse.ts` | ClickHouse 客户端：连接管理 + 插入/查询 request_log 表 |
+| `swagger.d.ts` | 扩展 FastifySchema 类型，支持 Swagger 的 tags/summary 等属性 |
 
 ## 数据存储
 
