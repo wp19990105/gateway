@@ -1,6 +1,5 @@
 # 网关反向代理需求
 
-> 状态：已实现
 > 日期：2025-06-13
 > 关联：[system-overview](../../architecture/system-overview.md)
 
@@ -39,7 +38,7 @@ AI 应用需要对接多个 LLM 提供商（OpenAI 兼容、Anthropic 兼容）�
 
 根据请求路径中的路由标识查找实例，转发到对应上游。支持 URL 路径去重、认证头替换、流式响应透传、超时与错误处理。
 
-> 运行时设计见 [proxy-runtime](../../architecture/proxy-runtime.md)
+> 运行时设计见 [代理运行时](../../solutions/proxy/runtime.md)
 
 ## 4. 非功能需求
 

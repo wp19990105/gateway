@@ -1,6 +1,5 @@
 # 上游管理 — 详细需求
 
-> 状态：已实现
 > 日期：2025-06-13
 > 关联概要：[gateway-proxy](gateway-proxy.md)
 
