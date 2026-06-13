@@ -54,7 +54,7 @@ AI 应用 ──POST /gateway/{instanceId}/v1/chat/completions──→ 网关 b
   │      • fixed:      网关替换为数据库中的 upstream.api_key
   │      • passthrough: 原样转发客户端的认证头
   │
-  ├── 3. 构造目标 URL = upstream.baseUrl + 剩余路径 + query string
+  ├── 3. 构造目标 URL = upstream.baseUrl + 剩余路径（兼容V1去重逻辑） + query string
   │      转发请求体为原始 Buffer（不做 JSON 解析，保持协议透明）
   │
   ├── 4. 根据 Content-Type 分流处理响应
@@ -102,17 +102,46 @@ AI 应用 ──POST /gateway/{instanceId}/v1/chat/completions──→ 网关 b
 
 ### 4.2 ClickHouse（日志数据）
 
-**request_log** — 单表，MergeTree 引擎：
+**request_log** — MergeTree 引擎，排序键 `(timestamp, instance_id)`，TTL `timestamp + INTERVAL 90 DAY`：
 
-核心维度字段：`request_id`、`instance_id`、`instance_name`、`upstream_id`、`upstream_name`、`protocol`、`model`、`stream`、`session_id`
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| timestamp | DateTime64(3) | 请求时间戳（毫秒精度） |
+| instance_id | String | 网关实例 ID |
+| instance_name | String | 网关实例名称 |
+| upstream_id | String | 上游 ID |
+| upstream_name | String | 上游LLM名称 |
+| method | String | HTTP 方法 |
+| path | String | 请求路径 |
+| request_body | String | 请求体 |
+| response_body | String | 响应体 |
+| status_code | UInt16 | HTTP 状态码 |
+| latency_ms | UInt32 | 请求耗时（毫秒） |
+| client_ip | String | 客户端 IP |
+| error_msg | String | 错误信息 |
+| request_headers | String | 原始请求头 |
+| caller_request_headers | String | 调用方请求头 |
+| response_headers | String | 响应头 |
+| caller_request_line | String | 调用方 HTTP 请求行 |
+| upstream_request_line | String | 上游 HTTP 请求行 |
+| upstream_response_line | String | 上游 HTTP 响应行 |
+| caller_response_line | String | 调用方 HTTP 响应行 |
+| request_id | String | 请求唯一标识（UUID） |
+| protocol | String | 协议类型（openai / anthropic） |
+| model | String | 模型名称 |
+| stream | UInt8 | 是否流式请求（0/1） |
+| session_id | String | 会话 ID（从请求头解析） |
 
-HTTP 完整记录：`caller_request_line`、`caller_request_headers`、`request_body`、`upstream_request_line`、`upstream_response_line`、`response_headers`、`response_body`、`caller_response_line`
+**session_summary** — AggregatingMergeTree，按 `(instance_id, session_id)` 聚合，通过物化视图 `session_summary_mv` 自动填充：
 
-性能指标：`status_code`、`latency_ms`、`error_msg`
-
-排序键：`(timestamp, instance_id)`
-
-**session_summary** — 物化视图，按 `(instance_id, session_id)` 聚合，记录请求数、首次/末次请求时间。
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| session_id | String | 会话 ID |
+| instance_id | String | 网关实例 ID |
+| instance_name | AggregateFunction(any, String) | 网关实例名称 |
+| request_count | AggregateFunction(count) | 请求计数 |
+| first_request_at | AggregateFunction(min, DateTime64(3)) | 首次请求时间 |
+| last_request_at | AggregateFunction(max, DateTime64(3)) | 末次请求时间 |
 
 ## 5. 管理 API 面
 
@@ -148,7 +177,6 @@ React 18 SPA，Ant Design 6.0 + React Router v6：
 |---|---|
 | 请求体保持 Buffer 透传 | 不做 JSON 解析，保持协议透明，避免 SSE chunk 被破坏 |
 | 日志异步写入 | 不阻塞代理响应路径，Insert 失败仅记录错误不影响请求 |
-| auth_mode 区分协议 | OpenAI 用 Authorization 头、Anthropic 用 x-api-key 头，行为不同 |
 | PostgreSQL + ClickHouse 双存储 | PG 处理 OLTP 运营数据，CH 处理 OLAP 日志分析，各取所长 |
 | session 通过请求头解析 | 不依赖应用额外埋点，基于网关日志重建 session 关联 |
 | 无内置 API 认证 | 管理接口无鉴权，依赖部署层（内网/VPN）安全 |

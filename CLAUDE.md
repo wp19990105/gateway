@@ -56,7 +56,8 @@ backend:8000 → Fastify
 
 | 目录 | 用途 | 何时加载 |
 |---|---|---|
-| `docs/requirements/proxy/` | 反向代理需求 | 修改代理路由、认证、转发逻辑时 |
+| `docs/requirements/proxy/` | 反向代理需求（概要+详细） | 修改代理路由、认证、转发逻辑时，按需加载子文档 |
+| `docs/architecture/proxy-runtime.md` | 代理运行时架构 | 修改代理转发、认证、错误处理等运行时逻辑时 |
 | `docs/requirements/observability/` | 日志与可观测需求 | 修改日志解析、timeline、分析页面时 |
 | `docs/requirements/testing/` | Mock 服务需求 | 修改 mock 服务、E2E 测试时 |
 | `docs/architecture/` | 系统架构设计 | 理解整体部署、数据模型、请求链路时 |

@@ -6,9 +6,11 @@
 
 ### 反向代理（proxy/）
 
-| 文件 | 简介 | 状态 |
-|---|---|---|
-| [gateway-proxy](requirements/proxy/gateway-proxy.md) | 网关核心反向代理：路由、认证、流式转发、错误处理 | 已实现 |
+| 文档 | 层级 | 简介 | 状态 |
+|---|---|---|---|
+| [gateway-proxy](requirements/proxy/gateway-proxy.md) | 概要 | 反向代理整体范围、非功能需求、验收标准 | 已实现 |
+| ├ [admin-upstream](requirements/proxy/admin-upstream.md) | 详细 | 上游管理页面交互与校验规则 | 已实现 |
+| └ [admin-instance](requirements/proxy/admin-instance.md) | 详细 | 网关实例管理页面交互与校验规则 | 已实现 |
 
 ### 日志与可观测（observability/）
 
@@ -28,6 +30,7 @@
 | 文件 | 简介 | 状态 |
 |---|---|---|
 | [system-overview](architecture/system-overview.md) | 系统架构总览：部署拓扑、请求链路、数据模型、API 面 | 草稿 |
+| [proxy-runtime](architecture/proxy-runtime.md) | 代理运行时：路由匹配、URL 构造、认证模式、响应处理、错误码 | 已实现 |
 
 ## 技术规范（specs/）
 
@@ -49,10 +52,11 @@
 
 | 模板 | 适用场景 |
 |---|---|
-| [requirement](templates/requirement.md) | 需求方案文档 |
 | [architecture](templates/architecture.md) | 架构设计文档 |
 | [adr](templates/adr.md) | 技术决策记录 |
 
 ## 技术决策（decisions/）
 
-暂无，按 ADR 模板新增。
+| 文件 | 简介 | 状态 |
+|---|---|---|
+| [ADR-001](decisions/ADR-001-代理请求URL路径去重.md) | 代理转发 URL 拼接时自动去除 baseUrl 与请求路径的重叠部分 | 已采纳

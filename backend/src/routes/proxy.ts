@@ -87,11 +87,15 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
       }
 
       // Build target URL
-      const baseUrl = upstream.baseUrl.replace(/\/$/, "");
+      const upstreamUrl = new URL(upstream.baseUrl);
+      const upstreamBasePath = upstreamUrl.pathname.replace(/\/+$/, "");
+      const normalizedPath = upstreamBasePath && remainingPath.startsWith(upstreamBasePath.replace(/^\//, ""))
+        ? remainingPath.slice(upstreamBasePath.length - 1)
+        : `/${remainingPath}`;
       const queryPart = request.url.includes("?")
         ? request.url.substring(request.url.indexOf("?"))
         : "";
-      const targetUrl = `${baseUrl}/${remainingPath}${queryPart}`;
+      const targetUrl = `${upstreamUrl.origin}${upstreamBasePath}${normalizedPath}${queryPart}`;
       const upstreamRequestLine = `${request.method} ${targetUrl} HTTP/1.1`;
 
       // Build forward headers
@@ -108,7 +112,18 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
       // Handle auth mode
       if (instance.authMode === "fixed") {
         if (upstream.protocol === "anthropic") {
-          reqHeaders["x-api-key"] = upstream.apiKey;
+          // Anthropic supports both x-api-key and Authorization headers.
+          // Replace whichever auth header the client actually sent.
+          const hasAuthHeader = "authorization" in reqHeaders;
+          const hasApiKeyHeader = "x-api-key" in reqHeaders;
+          if (hasAuthHeader) {
+            reqHeaders["authorization"] = `Bearer ${upstream.apiKey}`;
+          } else if (hasApiKeyHeader) {
+            reqHeaders["x-api-key"] = upstream.apiKey;
+          } else {
+            // Neither present — default to x-api-key (Anthropic's primary auth method)
+            reqHeaders["x-api-key"] = upstream.apiKey;
+          }
         } else {
           reqHeaders["authorization"] = `Bearer ${upstream.apiKey}`;
         }
