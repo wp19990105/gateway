@@ -22,12 +22,12 @@ requirements/proxy/              solutions/proxy/
 ├── admin-upstream.md (详细)
 └── admin-instance.md (详细)
 
-requirements/observability/      solutions/observability/
-├── overview.md (概要)           ├── log-audit.md
-├── log-audit.md (详细)          ├── stream-reconstruction.md
-├── stream-reconstruction.md (详细) ├── execution-timeline.md
-├── execution-timeline.md (详细) └── session-analysis.md
-└── session-analysis.md (详细)
+requirements/observability/          solutions/observability/
+├── overview.md (概要)               
+├── log-audit.md (详细)              ├── log-audit.md
+├── stream-reconstruction.md (详细)  ├── stream-reconstruction.md
+├── execution-timeline.md (详细)     ├── execution-timeline.md
+└── session-analysis.md (详细)       └── session-analysis.md
 
 API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 ```
@@ -38,6 +38,8 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 
 ### 命名约定
 
+#### 文件命名规则
+
 | 文档类型 | 命名方式 | 示例 |
 |---|---|---|
 | 需求文档 | `小写-kebab-case.md` | `gateway-proxy.md`、`stream-reconstruction.md` |
@@ -46,9 +48,18 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 | 技术规范 | `小写-kebab-case.md` | `code-style.md`、`frontend-design.md` |
 | ADR | `ADR-NNN-简短描述.md` | `ADR-001-代理请求URL路径去重.md` |
 
-原则：
-- 英文文件名优先，除非中文更直观（如特定方案名称）
-- 文件名简洁，不重复目录名中已有的信息
+#### 命名约束
+
+- **全小写字母**（`a-z`），禁止大写字母（PascalCase / camelCase）
+- **连字符分隔**（`-` / kebab-case），禁止下划线（`_`）
+- **英文优先**：文件名用英文，中文仅允许在 ADR 简短描述中出现
+- **简洁不冗余**：文件名不重复父目录名中已有的信息（如 `proxy/runtime.md`，不写 `proxy/proxy-runtime.md`）
+- **扩展名**：一律 `.md`
+
+#### 目录命名规则
+
+- 目录名同样使用**小写 kebab-case**（如 `observability/`、`stream-reconstruction/`）
+- 按子系统建目录，需求/方案一一对应
 
 ### 文档头信息
 
@@ -87,7 +98,7 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 
 | 文件 | 简介 | 状态 |
 |---|---|---|
-| [mock-upstream](requirements/testing/mock_req.md) | Mock LLM 服务技术规格，配合 E2E 测试使用 | 已实现 |
+| [mock-upstream](requirements/testing/mock-upstream.md) | Mock LLM 服务技术规格，配合 E2E 测试使用 | 已实现 |
 
 ## 技术方案（solutions/）
 
@@ -125,7 +136,7 @@ API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `htt
 |---|---|---|
 | [code-style](specs/code-style.md) | TypeScript 代码风格、命名约定、文件组织规范 | 定稿 |
 | [frontend-design](specs/frontend-design.md) | 前端页面组件、路由、API 调用规范 | 定稿 |
-| [Design](specs/Design.md) | Ant Design 6.0 UI 设计 Token 规范（半成品） | 草稿 |
+| [design](specs/design.md) | Ant Design 6.0 UI 设计 Token 规范（半成品） | 草稿 |
 
 ## 技术决策（decisions/）
 
