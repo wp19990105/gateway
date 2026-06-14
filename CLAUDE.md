@@ -52,15 +52,20 @@ backend:8000 → Fastify
 
 ## 项目文档（docs/）
 
-[docs/](docs/) 按 需求→方案→架构 三层组织，Claude 执行任务时按需加载，不要全量读取：
+[docs/](docs/) 按 需求→方案→测试→架构→决策 五层组织，Claude 执行任务时按需加载，不要全量读取：
 
 | 目录 | 用途 | 何时加载 |
 |---|---|---|
 | `docs/requirements/proxy/` | 反向代理需求（概要+详细） | 修改代理路由、认证、转发逻辑时，按需加载子文档 |
 | `docs/requirements/observability/` | 日志与可观测需求 | 修改日志解析、timeline、分析页面时 |
 | `docs/requirements/testing/` | Mock 服务需求 | 修改 mock 服务、E2E 测试时 |
+| `docs/requirements/features/` | 新功能需求（临时） | 开发新 feature 时加载对应 feat-xxx.md |
 | `docs/solutions/proxy/` | 反向代理技术方案 | 修改代理转发、认证、错误处理、上游/实例管理 API 时 |
 | `docs/solutions/observability/` | 可观测性技术方案 | 修改日志查询、会话分析 API 时 |
+| `docs/solutions/features/` | 新功能技术方案（临时） | 开发新 feature 时加载对应 feat-xxx.md |
+| `docs/testing/e2e/` | E2E 测试场景 | 编写端到端测试时 |
+| `docs/testing/api/` | API 测试用例 | 编写 API 测试时 |
+| `docs/testing/features/` | 新功能测试方案（临时） | 开发新 feature 时加载对应 feat-xxx.md |
 | `docs/architecture/` | 系统级架构设计 | 理解整体部署、数据模型、前端架构时 |
 | `docs/decisions/` | 技术决策记录（ADR） | 需要了解历史决策时 |
 

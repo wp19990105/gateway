@@ -2,41 +2,40 @@
 
 ## 文档结构维护原则
 
-### 三层模型
+### 五层模型
 
 | 层级 | 目录 | 职责 | 粒度 |
 |---|---|---|---|
 | 需求 | `requirements/` | 要做什么 — 功能需求方案 | 按子系统 |
 | 方案 | `solutions/` | 怎么实现 — 子系统技术方案、API 设计 | 按子系统 |
+| 测试 | `testing/` | 怎么验证 — E2E 场景、API 测试用例 | API 按子系统 / E2E 按场景 |
 | 架构 | `architecture/` | 整体怎么搭 — 系统级、跨子系统的全局设计 | 全局 |
 | 决策 | `decisions/` | 技术决策记录（ADR） | 全局 |
 
-### 需求/方案文档的分层（requirements/ + solutions/）
+### 需求/方案/测试文档的分层
 
-`requirements/` 和 `solutions/` 均按**子系统**组织为子目录，需求→方案一一对应：
+`requirements/`、`solutions/`、`testing/` 均按**子系统**组织为子目录。需求方案按子系统对应（文件数量不强求 1:1：详细需求可能合并到一个方案实现，也可能一个需求点拆分为多个技术方案），测试方案追加验证：
 
 ```
-requirements/proxy/              solutions/proxy/
-├── gateway-proxy.md (概要)      └── runtime.md           (代理运行时设计)
+requirements/proxy/              solutions/proxy/              testing/api/proxy/
+├── gateway-proxy.md (概要)      └── runtime.md               └── (API 测试用例)
 ├── admin-upstream.md (详细)
 └── admin-instance.md (详细)
 
-requirements/observability/          solutions/observability/
-├── overview.md (概要)               
-├── log-audit.md (详细)              ├── log-audit.md
-└── session-analysis.md (详细)       ├── stream-reconstruction.md
-                                     ├── execution-timeline.md
-                                     └── session-analysis.md
-
-requirements/features/              ← 临时：跨子系统需求，合回子系统文档后删除
-└── feat-xxx.md                     ← 一个功能一个文件，集中描述所有受影响的子系统
-
-API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
+requirements/observability/      solutions/observability/
+├── overview.md (概要)           ├── log-audit.md
+├── log-audit.md (详细)          ├── stream-reconstruction.md
+└── session-analysis.md (详细)   ├── execution-timeline.md
+                                 └── session-analysis.md
 ```
 
 - **概要需求文档**：描述该模块的完整范围和边界
 - **详细需求文档**：聚焦单个子功能的细节，Claude 执行具体任务时按需加载
 - **方案文档**：对应子系统的技术实现方案，Claude 实现功能时按需加载
+- **测试方案文档**：E2E 测试场景和 API 测试用例，Claude 编写测试时按需加载
+
+API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
+
 
 ### 命名约定
 
@@ -46,9 +45,10 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 |---|---|---|
 | 需求文档 | `小写-kebab-case.md` | `gateway-proxy.md`、`stream-reconstruction.md` |
 | 方案文档 | `小写-kebab-case.md` | `runtime.md` |
+| 测试文档 | `小写-kebab-case.md` | `proxy-flow.md`、`session-query.md` |
 | 架构文档 | `小写-kebab-case.md` | `system-overview.md` |
-| 技术规范 | `小写-kebab-case.md` | `code-style.md`、`frontend-design.md` |
 | ADR | `ADR-NNN-简短描述.md` | `ADR-001-代理请求URL路径去重.md` |
+| Feature 文档 | `小写-kebab-case.md` | `feat-multi-provider.md` |
 
 #### 命名约束
 
@@ -61,22 +61,8 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 #### 目录命名规则
 
 - 目录名同样使用**小写 kebab-case**（如 `observability/`、`stream-reconstruction/`）
-- 按子系统建目录，需求/方案一一对应
-
-### 文档头信息
-
-每个文档开头应包含状态和日期：
-
-```markdown
-# 标题
-> 日期：YYYY-MM-DD
-> 关联：[其他文档的相对链接]
-```
-
-### 跨子系统需求文档的维护
-
-`requirements/features/feat-xxx.md` — 临时需求文档，一个功能一个文件，集中描述所有受影响子系统的变更要点。研发人员在开发期间快速查看全貌，实施完成后将细节**合回各子系统文档并删除此文件**。
-
+- 按子系统建目录，需求/方案按子系统对应（文件数量不强求 1:1）
+- `testing/e2e/` 不按子系统建目录，E2E 场景天然跨子系统
 
 
 
@@ -104,6 +90,8 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 |---|---|---|
 | [mock-upstream](requirements/testing/mock-upstream.md) | Mock LLM 服务技术规格，配合 E2E 测试使用 | 已实现 |
 
+---
+
 ## 技术方案（solutions/）
 
 API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `http://localhost/api/docs`。
@@ -123,6 +111,36 @@ API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `htt
 | [execution-timeline](solutions/observability/execution-timeline.md) | 方案 | Timeline 事件提取、Mermaid DSL 生成、前后端展示组件 | 已实现 |
 | [session-analysis](solutions/observability/session-analysis.md) | 方案 | AggregatingMergeTree 物化视图、会话聚合查询、前端页面 | 已实现 |
 
+---
+
+## 测试方案（testing/）
+
+### E2E 测试（e2e/）
+
+E2E 场景天然跨子系统，按场景组织，不按子系统拆分。
+
+| 文件 | 简介 | 状态 |
+|---|---|---|
+| — | — | — |
+
+### API 测试（api/）
+
+API 测试用例按子系统组织。
+
+#### 反向代理（api/proxy/）
+
+| 文件 | 简介 | 状态 |
+|---|---|---|
+| — | — | — |
+
+#### 日志与可观测（api/observability/）
+
+| 文件 | 简介 | 状态 |
+|---|---|---|
+| — | — | — |
+
+---
+
 ## 架构设计（architecture/）
 
 全局性、跨子系统的系统级设计：
@@ -134,17 +152,16 @@ API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `htt
 | [data-model](architecture/data-model.md) | 数据模型：PostgreSQL 运营表 + ClickHouse 日志表 + 物化视图 | 草稿 |
 | [frontend-architecture](architecture/frontend-architecture.md) | 前端架构：React SPA、路由、布局、API 调用方式 | 草稿 |
 
-
 ## 技术决策（decisions/）
 
 | 文件 | 简介 | 状态 |
 |---|---|---|
 | [ADR-001](decisions/ADR-001-代理请求URL路径去重.md) | 代理转发 URL 拼接时自动去除 baseUrl 与请求路径的重叠部分 | 已采纳 |
 
+---
+
 ## 临时文件
 
 | 文件 | 简介 |
 |---|---|
 | [tmp](tmp.md) | 临时问题描述，通过 @ 引用供 Claude 使用 |
-
-
