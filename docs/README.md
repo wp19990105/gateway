@@ -9,7 +9,6 @@
 | 需求 | `requirements/` | 要做什么 — 功能需求方案 | 按子系统 |
 | 方案 | `solutions/` | 怎么实现 — 子系统技术方案、API 设计 | 按子系统 |
 | 架构 | `architecture/` | 整体怎么搭 — 系统级、跨子系统的全局设计 | 全局 |
-| 规范 | `specs/` | 代码风格、命名约定等约定性文档 | 全局 |
 | 决策 | `decisions/` | 技术决策记录（ADR） | 全局 |
 
 ### 需求/方案文档的分层（requirements/ + solutions/）
@@ -25,9 +24,12 @@ requirements/proxy/              solutions/proxy/
 requirements/observability/          solutions/observability/
 ├── overview.md (概要)               
 ├── log-audit.md (详细)              ├── log-audit.md
-├── stream-reconstruction.md (详细)  ├── stream-reconstruction.md
-├── execution-timeline.md (详细)     ├── execution-timeline.md
-└── session-analysis.md (详细)       └── session-analysis.md
+└── session-analysis.md (详细)       ├── stream-reconstruction.md
+                                     ├── execution-timeline.md
+                                     └── session-analysis.md
+
+requirements/features/              ← 临时：跨子系统需求，合回子系统文档后删除
+└── feat-xxx.md                     ← 一个功能一个文件，集中描述所有受影响的子系统
 
 API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 ```
@@ -71,6 +73,10 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 > 关联：[其他文档的相对链接]
 ```
 
+### 跨子系统需求文档的维护
+
+`requirements/features/feat-xxx.md` — 临时需求文档，一个功能一个文件，集中描述所有受影响子系统的变更要点。研发人员在开发期间快速查看全貌，实施完成后将细节**合回各子系统文档并删除此文件**。
+
 
 
 
@@ -88,10 +94,8 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 
 | 文档 | 层级 | 简介 | 状态 |
 |---|---|---|---|
-| [overview](requirements/observability/overview.md) | 概要 | 日志与可观测模块范围：审计、流式还原、执行链路、会话分析 | 已实现 |
-| ├ [log-audit](requirements/observability/log-audit.md) | 详细 | 日志列表查询筛选、详情双视角报文查看 | 已实现 |
-| ├ [stream-reconstruction](requirements/observability/stream-reconstruction.md) | 详细 | SSE 流式响应还原为结构化 JSON，Raw/Reconstructed 双视图 | 已实现 |
-| ├ [execution-timeline](requirements/observability/execution-timeline.md) | 详细 | 基于请求/响应重建执行时间线和序列图 | 已实现 |
+| [overview](requirements/observability/overview.md) | 概要 | 日志与可观测模块范围：审计与会话分析 | 已实现 |
+| ├ [log-audit](requirements/observability/log-audit.md) | 详细 | 日志列表查询筛选、详情双视角报文、流式响应还原、执行链路重建 | 已实现 |
 | └ [session-analysis](requirements/observability/session-analysis.md) | 详细 | 按 session_id 聚合会话，浏览会话内请求序列 | 已实现 |
 
 ### 测试支撑（testing/）
@@ -130,13 +134,6 @@ API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `htt
 | [data-model](architecture/data-model.md) | 数据模型：PostgreSQL 运营表 + ClickHouse 日志表 + 物化视图 | 草稿 |
 | [frontend-architecture](architecture/frontend-architecture.md) | 前端架构：React SPA、路由、布局、API 调用方式 | 草稿 |
 
-## 技术规范（specs/）
-
-| 文件 | 简介 | 状态 |
-|---|---|---|
-| [code-style](specs/code-style.md) | TypeScript 代码风格、命名约定、文件组织规范 | 定稿 |
-| [frontend-design](specs/frontend-design.md) | 前端页面组件、路由、API 调用规范 | 定稿 |
-| [design](specs/design.md) | Ant Design 6.0 UI 设计 Token 规范（半成品） | 草稿 |
 
 ## 技术决策（decisions/）
 

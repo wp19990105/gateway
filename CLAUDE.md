@@ -62,9 +62,7 @@ backend:8000 → Fastify
 | `docs/solutions/proxy/` | 反向代理技术方案 | 修改代理转发、认证、错误处理、上游/实例管理 API 时 |
 | `docs/solutions/observability/` | 可观测性技术方案 | 修改日志查询、会话分析 API 时 |
 | `docs/architecture/` | 系统级架构设计 | 理解整体部署、数据模型、前端架构时 |
-| `docs/specs/` | 技术规范（代码风格、前端设计等） | 代码评审、统一风格时 |
 | `docs/decisions/` | 技术决策记录（ADR） | 需要了解历史决策时 |
-| `docs/templates/` | 新建文档的模板 | 需要新增文档时 |
 
 **API 接口文档**由 `@fastify/swagger` 自动生成，启动后端后访问 `http://localhost/api/docs`，无需手动维护。
 

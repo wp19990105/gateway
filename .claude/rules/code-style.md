@@ -1,3 +1,11 @@
+---
+paths: 
+  - "backend/src/**/*.ts"
+  - "frontend/src/**/*.ts"
+  - "frontend/src/**/*.tsx"
+  - "e2e/**/*.ts"
+---
+
 # 代码风格规范
 
 ## TypeScript
@@ -26,13 +34,3 @@
 - 前端 axios 拦截器统一处理网络错误和业务错误码
 - 不要在内部代码中使用 `console.log` 作为日志手段
 
-## 注释
-
-- 注释解释 WHY，代码本身解释 WHAT
-- 不要写多行 docstring 块或冗余的 JSDoc
-- 临时代码用 `// TODO:` 标记
-
-## Git
-
-- 提交前确保不包含 `.env`、`node_modules/`、构建产物
-- Commit message 简洁描述变更原因，不罗列文件清单
