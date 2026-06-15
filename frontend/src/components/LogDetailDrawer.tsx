@@ -29,6 +29,8 @@ const formatHttpMessage = (line: string, headers: string, body: string): string 
     } catch {
       parts.push(body);
     }
+  } else {
+    parts.push('(空)');
   }
 
   return parts.join('\n');
@@ -96,8 +98,8 @@ const StageSection = ({ title, line, headers, body, isStreaming, requestPath }: 
                 value={streamMode}
                 onChange={(val) => setStreamMode(val as 'raw' | 'reconstructed')}
                 options={[
-                  { label: 'Raw Stream', value: 'raw' },
-                  { label: 'Reconstructed', value: 'reconstructed' },
+                  { label: '原始流', value: 'raw' },
+                  { label: '还原后', value: 'reconstructed', disabled: !reconstructionResult?.json },
                 ]}
               />
               {reconstructionResult?.incomplete && (
@@ -152,7 +154,10 @@ const LogDetailDrawer = ({ record }: { record: LogDetail }) => {
       <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 12 }}>基本信息</Typography.Title>
       <Descriptions column={3} size="small" bordered style={{ marginBottom: 24 }}>
         <Descriptions.Item label="时间">
-          {new Date(record.timestamp).toLocaleString()}
+          {(() => {
+            const d = new Date(record.timestamp);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+          })()}
         </Descriptions.Item>
         <Descriptions.Item label="方法">
           <Tag color={SEMANTIC_COLORS.primary}>{record.method}</Tag>

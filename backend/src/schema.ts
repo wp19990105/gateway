@@ -10,7 +10,7 @@ export const upstreamLLM = pgTable("upstream_llm", {
   id: uuid("id")
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
-  name: varchar("name").notNull(),
+  name: varchar("name").notNull().unique(),
   protocol: varchar("protocol", { length: 20 }).notNull(),
   baseUrl: varchar("base_url").notNull(),
   apiKey: varchar("api_key").notNull(),
@@ -26,9 +26,9 @@ export const gatewayInstance = pgTable("gateway_instance", {
   id: uuid("id")
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID()),
-  name: varchar("name").notNull(),
+  name: varchar("name").notNull().unique(),
   upstreamId: uuid("upstream_id")
-    .references(() => upstreamLLM.id, { onDelete: "cascade" })
+    .references(() => upstreamLLM.id)
     .notNull(),
   authMode: varchar("auth_mode", { length: 20 }).notNull(),
   pathPrefix: varchar("path_prefix")

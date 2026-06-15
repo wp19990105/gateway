@@ -39,6 +39,16 @@ frontend 容器内嵌 Nginx，负责静态文件托管和 `/api`、`/gateway` �
 |---|---|---|
 | `/` | 前端静态文件 | SPA fallback |
 | `/api/*` | backend:8000 | 标准代理 |
-| `/gateway/*` | backend:8000 | `proxy_buffering off`，支持 SSE 流式穿透 |
+| `/gateway/*` | backend:8000 | `proxy_buffering off`，`proxy_read_timeout 300s`，支持 SSE 流式穿透 |
 
 `/gateway/*` 路径关闭 Nginx 缓冲是必需的——LLM 流式响应通过 `text/event-stream` 逐 chunk 推送，若 Nginx 缓冲会阻塞整个响应直到流结束。
+
+## 4. Nginx 安全配置
+
+| 配置项 | 值 | 说明 |
+|---|---|---|
+| `client_max_body_size` | 50m | 请求体大小上限 |
+| `X-Content-Type-Options` | nosniff | 禁止浏览器 MIME 类型嗅探 |
+| `X-Frame-Options` | DENY | 禁止页面被嵌入 frame |
+| `X-XSS-Protection` | 1; mode=block | 启用浏览器 XSS 过滤 |
+| `Referrer-Policy` | strict-origin-when-cross-origin | 控制 Referer 头传递 |

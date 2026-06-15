@@ -606,9 +606,12 @@ export function isStreamingResponse(
     // header parse 失败，继续 fallback
   }
 
-  // 2. Body 内容兜底：检测 SSE data: 行
-  if (body && /\ndata:\s*\{/m.test(body)) {
-    return true;
+  // 2. Body 内容兜底：检测 SSE data: 行（支持开头和换行后的 data:）
+  if (body) {
+    const normalized = body.replace(/\r\n/g, '\n');
+    if (/(^|\n)data:\s*\{/m.test(normalized)) {
+      return true;
+    }
   }
 
   return false;

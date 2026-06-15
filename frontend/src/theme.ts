@@ -11,11 +11,11 @@ const themeConfig: ThemeConfig = {
     colorSuccess: '#00b42a',
     colorWarning: '#ff7d00',
     colorError: '#f53f3f',
-    colorTextBase: '#000000',
+    colorTextBase: '#334155',
     colorBgBase: '#FFFFFF',
     fontSize: 14,
     fontFamily:
-      "'Microsoft YaHei','PingFang SC',  'Segoe UI', sans-serif",
+      "'Instrument Sans', 'DM Sans', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif",
     borderRadius: 6,
     borderRadiusSM: 4,
     borderRadiusLG: 12,

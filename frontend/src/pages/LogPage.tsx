@@ -30,16 +30,19 @@ const LogPage = () => {
   const [detailRecord, setDetailRecord] = useState<LogDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const fetchIdRef = useRef(0);
 
   const openDetail = async (record: LogEntry) => {
     setDrawerOpen(true);
     setDetailLoading(true);
+    setDetailError(null);
+    setDetailRecord(null);
     try {
       const res = await getLogDetail(record.request_id);
       setDetailRecord(res.data);
     } catch {
-      message.error("加载详情失败");
+      setDetailError("详情加载失败，请稍后重试");
     } finally {
       setDetailLoading(false);
     }
@@ -48,6 +51,7 @@ const LogPage = () => {
   const closeDetail = () => {
     setDrawerOpen(false);
     setDetailRecord(null);
+    setDetailError(null);
   };
 
   const fetchLogs = async (page = 1, pageSize = 20) => {
@@ -88,13 +92,23 @@ const LogPage = () => {
   }, [filters]);
 
   const columns: ColumnsType<LogEntry> = [
-    { title: '时间戳', dataIndex: 'timestamp', render: (v: string) => new Date(v).toLocaleString(), width: 180 },
+    { title: '时间戳', dataIndex: 'timestamp', render: (v: string) => {
+      const d = new Date(v);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+    }, width: 180 },
     { title: '方法', dataIndex: 'method', width: 80 },
     { title: '路径', dataIndex: 'path', ellipsis: true },
-    { title: '协议', dataIndex: 'protocol', width: 90, render: (v: string) => v ? <Tag color="blue">{v}</Tag> : null },
+    { title: '协议', dataIndex: 'protocol', width: 120, render: (v: string) => {
+      if (!v) return null;
+      const label = v === 'openai' ? 'OpenAI 兼容' : v === 'anthropic' ? 'Anthropic' : v;
+      return <Tag color="blue">{label}</Tag>;
+    }},
     { title: '模型', dataIndex: 'model', ellipsis: true, width: 150 },
     { title: '网关实例', dataIndex: 'instance_name' },
-    { title: '状态码', dataIndex: 'status_code', width: 80 },
+    { title: '状态码', dataIndex: 'status_code', width: 80, render: (v: number) => {
+      const color = v < 300 ? 'green' : v < 400 ? 'orange' : 'red';
+      return <Tag color={color}>{v}</Tag>;
+    }},
     { title: '耗时(ms)', dataIndex: 'latency_ms', width: 100 },
     { title: '客户端IP', dataIndex: 'client_ip', width: 130 },
     {
@@ -177,7 +191,10 @@ const LogPage = () => {
         loading={detailLoading}
         closable={{ placement: 'end' }}
       >
-        {detailRecord && <LogDetailDrawer record={detailRecord} />}
+        {detailError && (
+          <div style={{ textAlign: 'center', padding: 48, color: '#f53f3f' }}>{detailError}</div>
+        )}
+        {!detailError && detailRecord && <LogDetailDrawer record={detailRecord} />}
       </Drawer>
     </div>
   );

@@ -36,7 +36,7 @@ const SequenceDiagramView = ({ dsl }: { dsl: string }) => {
     let cancelled = false;
 
     if (!dsl) {
-      setError('无法解析执行链路：请求体中没有找到 AI 对话消息');
+      setError('无执行链路数据');
       setLoading(false);
       return;
     }

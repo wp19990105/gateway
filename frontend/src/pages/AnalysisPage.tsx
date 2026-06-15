@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Layout, Menu, Table, Button, Drawer, message } from 'antd';
+import { Layout, Menu, Table, Button, Drawer, message, Pagination, Empty } from 'antd';
 import { BarChartOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { TablePaginationConfig } from 'antd';
@@ -26,6 +26,7 @@ const AnalysisPage = () => {
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [requestDetail, setRequestDetail] = useState<LogDetail | null>(null);
   const [requestDetailLoading, setRequestDetailLoading] = useState(false);
+  const [requestsPagination, setRequestsPagination] = useState({ current: 1, pageSize: 100, total: 0 });
 
   useEffect(() => {
     getInstances()
@@ -41,6 +42,10 @@ const AnalysisPage = () => {
 
   useEffect(() => {
     if (selectedInstanceId) {
+      setDrawerOpen(false);
+      setSelectedSessionId(null);
+      setSelectedRequestId(null);
+      setRequestDetail(null);
       fetchSessions(1, 20);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -75,12 +80,13 @@ const AnalysisPage = () => {
     fetchSessionRequests(session.session_id);
   };
 
-  const fetchSessionRequests = async (sessionId: string) => {
+  const fetchSessionRequests = async (sessionId: string, page = 1, pageSize = 100) => {
     if (!selectedInstanceId) return;
     try {
-      const res = await getSessionRequests(sessionId, selectedInstanceId, { page: 1, page_size: 100 });
+      const res = await getSessionRequests(sessionId, selectedInstanceId, { page, page_size: pageSize });
       setRequests(res.data.items);
-      if (res.data.items.length > 0) {
+      setRequestsPagination({ current: page, pageSize, total: res.data.total });
+      if (res.data.items.length > 0 && page === 1) {
         selectRequest(res.data.items[0].request_id);
       }
     } catch {
@@ -108,8 +114,14 @@ const AnalysisPage = () => {
   const sessionColumns: ColumnsType<SessionSummary> = [
     { title: 'Session ID', dataIndex: 'session_id', ellipsis: true, width: 200 },
     { title: '请求数量', dataIndex: 'request_count', width: 100 },
-    { title: '首次请求时间', dataIndex: 'first_request_at', render: (v: string) => new Date(v).toLocaleString(), width: 180 },
-    { title: '最后请求时间', dataIndex: 'last_request_at', render: (v: string) => new Date(v).toLocaleString(), width: 180 },
+    { title: '首次请求时间', dataIndex: 'first_request_at', render: (v: string) => {
+      const d = new Date(v);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+    }, width: 180 },
+    { title: '最后请求时间', dataIndex: 'last_request_at', render: (v: string) => {
+      const d = new Date(v);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+    }, width: 180 },
     {
       title: '操作',
       key: 'action',
@@ -140,18 +152,27 @@ const AnalysisPage = () => {
         />
       </Sider>
       <Content style={{ padding: '16px 24px', overflow: 'auto' }}>
-        <div style={{ marginBottom: 12, fontSize: 16, fontWeight: 500 }}>
-          {selectedInstance ? `${selectedInstance.name} - 会话列表` : '会话列表'}
-        </div>
-        <Table
-          columns={sessionColumns}
-          dataSource={sessions}
-          rowKey="session_id"
-          loading={sessionsLoading}
-          pagination={sessionsPagination}
-          onChange={handleSessionsTableChange}
-          scroll={{ x: 740 }}
-        />
+        {instances.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: 80 }}>
+            <Empty description="暂无可分析的实例，请先在实例配置中启用分析功能" />
+          </div>
+        ) : (
+          <>
+            <div style={{ marginBottom: 12, fontSize: 16, fontWeight: 500 }}>
+              {selectedInstance ? `${selectedInstance.name} - 会话列表` : '会话列表'}
+            </div>
+            <Table
+              columns={sessionColumns}
+              dataSource={sessions}
+              rowKey="session_id"
+              loading={sessionsLoading}
+              pagination={sessionsPagination}
+              onChange={handleSessionsTableChange}
+              scroll={{ x: 740 }}
+              locale={{ emptyText: '该实例暂无会话记录' }}
+            />
+          </>
+        )}
 
         <Drawer
           title={selectedSessionId ? `会话 ${selectedSessionId} 的请求列表` : '会话详情'}
@@ -175,9 +196,23 @@ const AnalysisPage = () => {
                 onClick={({ key }) => selectRequest(key)}
                 items={requests.map((r) => ({
                   key: r.request_id,
-                  label: r.request_id,
+                  label: r.request_id.slice(0, 8) + '...',
                 }))}
               />
+              {requestsPagination.total > requestsPagination.pageSize && (
+                <div style={{ padding: '8px 12px' }}>
+                  <Pagination
+                    size="small"
+                    simple
+                    current={requestsPagination.current}
+                    pageSize={requestsPagination.pageSize}
+                    total={requestsPagination.total}
+                    onChange={(page, pageSize) => {
+                      if (selectedSessionId) fetchSessionRequests(selectedSessionId, page, pageSize);
+                    }}
+                  />
+                </div>
+              )}
             </Sider>
             <Content style={{ padding: '12px 16px', overflow: 'auto' }}>
               {requestDetailLoading && <div style={{ textAlign: 'center', padding: 48 }}>加载中...</div>}

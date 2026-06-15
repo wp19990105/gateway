@@ -432,8 +432,15 @@ function reconstructOpenAIStream(body: string): Record<string, unknown> | null {
 
   let id = '';
   let model = '';
-  const contentParts: string[] = [];
-  const toolCallMap = new Map<number, { id: string; name: string; args: string }>();
+  interface ChoiceState { contentParts: string[]; toolCallMap: Map<number, { id: string; name: string; args: string }>; finishReason: string | null; }
+  const choiceMap = new Map<number, ChoiceState>();
+
+  const getChoice = (idx: number): ChoiceState => {
+    if (!choiceMap.has(idx)) {
+      choiceMap.set(idx, { contentParts: [], toolCallMap: new Map(), finishReason: null });
+    }
+    return choiceMap.get(idx)!;
+  };
 
   for (const ev of events) {
     let data: Record<string, unknown>;
@@ -450,21 +457,28 @@ function reconstructOpenAIStream(body: string): Record<string, unknown> | null {
     if (!choices) continue;
 
     for (const choice of choices) {
+      const choiceIdx = (choice.index as number) ?? 0;
+      const state = getChoice(choiceIdx);
+
+      if (choice.finish_reason != null) {
+        state.finishReason = String(choice.finish_reason);
+      }
+
       const delta = choice.delta as Record<string, unknown> | undefined;
       if (!delta) continue;
 
       if (delta.content != null) {
-        contentParts.push(String(delta.content));
+        state.contentParts.push(String(delta.content));
       }
 
       const deltaToolCalls = delta.tool_calls as Array<Record<string, unknown>> | undefined;
       if (deltaToolCalls) {
         for (const tc of deltaToolCalls) {
-          const idx = tc.index as number;
-          if (!toolCallMap.has(idx)) {
-            toolCallMap.set(idx, { id: '', name: '', args: '' });
+          const tcIdx = tc.index as number;
+          if (!state.toolCallMap.has(tcIdx)) {
+            state.toolCallMap.set(tcIdx, { id: '', name: '', args: '' });
           }
-          const entry = toolCallMap.get(idx)!;
+          const entry = state.toolCallMap.get(tcIdx)!;
           if (tc.id) entry.id = String(tc.id);
           const fn = tc.function as Record<string, unknown> | undefined;
           if (fn) {
@@ -476,16 +490,23 @@ function reconstructOpenAIStream(body: string): Record<string, unknown> | null {
     }
   }
 
-  const message: Record<string, unknown> = { role: 'assistant', content: contentParts.join('') };
-  if (toolCallMap.size > 0) {
-    message.tool_calls = Array.from(toolCallMap.values()).map((tc) => ({
-      id: tc.id,
-      type: 'function',
-      function: { name: tc.name, arguments: tc.args },
-    }));
+  const choices = Array.from(choiceMap.entries()).map(([idx, state]) => {
+    const message: Record<string, unknown> = { role: 'assistant', content: state.contentParts.join('') };
+    if (state.toolCallMap.size > 0) {
+      message.tool_calls = Array.from(state.toolCallMap.values()).map((tc) => ({
+        id: tc.id,
+        type: 'function',
+        function: { name: tc.name, arguments: tc.args },
+      }));
+    }
+    return { index: idx, message, finish_reason: state.finishReason };
+  });
+
+  if (choices.length === 0) {
+    choices.push({ index: 0, message: { role: 'assistant', content: '' }, finish_reason: null });
   }
 
-  return { id, object: 'chat.completion', model, choices: [{ index: 0, message, finish_reason: null }] };
+  return { id, object: 'chat.completion', model, choices };
 }
 
 function reconstructAnthropicStream(body: string): Record<string, unknown> | null {
@@ -581,10 +602,18 @@ function stringifyContent(content: unknown): string {
   if (typeof content === 'string') return content;
   if (content === null || content === undefined) return '';
   if (Array.isArray(content)) {
-    return (content as Array<{ type: string; text?: string }>)
-      .filter((item) => typeof item === 'object' && item !== null && item.type === 'text')
-      .map((item) => item.text ?? '')
-      .join('\n');
+    const parts: string[] = [];
+    for (const item of content as Array<{ type: string; text?: string; image_url?: unknown }>) {
+      if (typeof item !== 'object' || item === null) continue;
+      if (item.type === 'text') {
+        parts.push(item.text ?? '');
+      } else if (item.type === 'image_url') {
+        parts.push('[图片]');
+      } else {
+        parts.push(`[${item.type || '未知类型'}]`);
+      }
+    }
+    return parts.join('\n');
   }
   return JSON.stringify(content);
 }
@@ -607,14 +636,16 @@ function safeJsonParse(raw: string): Record<string, unknown> | null {
 // ============================================================
 
 function sanitizeDSL(text: string): string {
+  const HASH_PLACEHOLDER = '\x00HASH\x00';
   return text
     .replace(/\r?\n/g, ' ')
     .replace(/"/g, '')
     .replace(/[{}=]/g, ' ')
-    .replace(/;/g, '；')       // 分号在 Mermaid 中是语句分隔符，替换为全角分号
-    .replace(/#/g, '#35;')     // 先转义 #，避免后续 #lt; #gt; 引入的 # 与文本中的 # 混淆
+    .replace(/;/g, '；')
+    .replace(/#/g, HASH_PLACEHOLDER)
     .replace(/</g, '#lt;')
-    .replace(/>/g, '#gt;');
+    .replace(/>/g, '#gt;')
+    .replace(new RegExp(HASH_PLACEHOLDER.replace(/\x00/g, '\\x00'), 'g'), '#35;');
 }
 
 function truncateDSL(text: string, maxLen: number): string {

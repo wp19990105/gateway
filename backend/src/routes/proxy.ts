@@ -71,7 +71,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           stream: 0,
           session_id: "",
         };
-        await insertLog(logEntry, fastify.log);
+        insertLog(logEntry, fastify.log).catch((err) => fastify.log.error("Instance-not-found log error:", err));
         return reply.status(502).send({ detail: "Instance not found" });
       }
 
@@ -233,7 +233,12 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
         const upstreamResponseLine = `HTTP/1.1 ${upstreamResponse.status} ${upstreamResponse.statusText}`;
         const callerResponseLine = upstreamResponseLine;
 
-        await insertLog({
+        reply
+          .status(upstreamResponse.status)
+          .headers(resHeaders)
+          .send(responseBuffer);
+
+        insertLog({
           timestamp: new Date(),
           instance_id: instanceId,
           instance_name: instance.name,
@@ -259,12 +264,9 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           model: extractModelFromBody(requestBodyStr),
           stream: 0,
           session_id: sessionId,
-        }, fastify.log);
+        }, fastify.log).catch((err) => fastify.log.error("Non-stream log error:", err));
 
-        return reply
-          .status(upstreamResponse.status)
-          .headers(resHeaders)
-          .send(responseBuffer);
+        return;
       } catch (err) {
         const isTimeout = err instanceof DOMException && err.name === "TimeoutError";
         const causeMsg =
@@ -278,7 +280,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
         const statusCode = isTimeout ? 504 : 502;
         const latencyMs = Date.now() - startTime;
 
-        await insertLog({
+        insertLog({
           timestamp: new Date(),
           instance_id: instanceId,
           instance_name: instance.name,
@@ -304,7 +306,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
           model: extractModelFromBody(requestBodyStr),
           stream: 0,
           session_id: sessionId,
-        }, fastify.log);
+        }, fastify.log).catch((err) => fastify.log.error("Error log write failed:", err));
 
         return reply.status(statusCode).send({ detail: errorMsg });
       }

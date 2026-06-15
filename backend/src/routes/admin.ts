@@ -14,6 +14,15 @@ import {
 import { queryLogs, queryLogById, getInstanceStats, querySessions, querySessionRequests } from "../clickhouse.js";
 import { computeTimeline, generateSequenceDSL } from "../timeline.js";
 
+function maskApiKey(key: string): string {
+  if (key.length <= 4) return "****";
+  return "****" + key.slice(-4);
+}
+
+function maskUpstreamApiKey(upstream: Record<string, unknown>): Record<string, unknown> {
+  return { ...upstream, apiKey: maskApiKey(String(upstream.apiKey ?? "")) };
+}
+
 export const adminRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.setErrorHandler((error: FastifyError, _request, reply) => {
     if (error instanceof ZodError || error.validation) {
@@ -39,7 +48,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       .values({ name, protocol, baseUrl: base_url, apiKey: api_key })
       .returning();
     reply.status(201);
-    return upstream;
+    return maskUpstreamApiKey(upstream);
   });
 
   fastify.get("/upstreams", {
@@ -48,7 +57,8 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       summary: "List all upstream providers",
     },
   }, async () => {
-    return db.select().from(upstreamLLM).orderBy(desc(upstreamLLM.createdAt));
+    const upstreams = await db.select().from(upstreamLLM).orderBy(desc(upstreamLLM.createdAt));
+    return upstreams.map(maskUpstreamApiKey);
   });
 
   fastify.get("/upstreams/:id", {
@@ -67,7 +77,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       reply.status(404);
       return { detail: "Upstream not found" };
     }
-    return upstream;
+    return maskUpstreamApiKey(upstream);
   });
 
   fastify.put("/upstreams/:id", {
@@ -95,7 +105,7 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
       reply.status(404);
       return { detail: "Upstream not found" };
     }
-    return upstream;
+    return maskUpstreamApiKey(upstream);
   });
 
   fastify.delete("/upstreams/:id", {
@@ -106,6 +116,16 @@ export const adminRoutes: FastifyPluginAsync = async (fastify) => {
     },
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
+
+    const refs = await db
+      .select()
+      .from(gatewayInstance)
+      .where(eq(gatewayInstance.upstreamId, id));
+    if (refs.length > 0) {
+      reply.status(400);
+      return { detail: `无法删除：有 ${refs.length} 个网关实例正在使用该上游` };
+    }
+
     const [upstream] = await db
       .delete(upstreamLLM)
       .where(eq(upstreamLLM.id, id))

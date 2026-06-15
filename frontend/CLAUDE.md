@@ -33,8 +33,13 @@ pnpm run test:watch # vitest watch 模式
 | `pages/UpstreamPage.tsx` | 上游 LLM 配置的 CRUD 表格 |
 | `pages/InstancePage.tsx` | 网关实例的 CRUD 表格 |
 | `pages/LogPage.tsx` | ClickHouse 请求日志查询（时间范围、状态码、实例、路径过滤） |
+| `pages/AnalysisPage.tsx` | 会话分析（按实例→会话→请求层级浏览） |
+| `components/LogDetailDrawer.tsx` | 日志详情抽屉：调用方/上游双视角、流式还原、执行链路展示 |
+| `components/TimelineView.tsx` | 执行链路时间线可视化 |
+| `components/SequenceDiagramView.tsx` | Mermaid 序列图渲染 |
 | `services/api.ts` | Axios 实例，baseURL=`/api/admin`，封装所有 API 调用 |
 | `types/index.ts` | 共享 TypeScript 类型定义（Upstream、Instance、LogEntry 等） |
+| `utils/streamReconstruction.ts` | SSE 流式响应还原（OpenAI + Anthropic 协议） |
 
 ## 重要注意事项
 

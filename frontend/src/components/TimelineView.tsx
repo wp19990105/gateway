@@ -19,7 +19,7 @@ const TimelineView = ({ events }: { events: TimelineEvent[] }) => {
     return (
       <div style={{ textAlign: 'center', padding: 48, color: token.colorTextSecondary }}>
         <Typography.Text type="secondary">
-          无法解析执行链路。该请求可能不是标准的 AI 对话格式，或请求体为空。
+          无执行链路数据
         </Typography.Text>
       </div>
     );

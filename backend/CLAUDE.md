@@ -66,7 +66,7 @@ pnpm run db:generate   # 根据 schema.ts 变更生成迁移 SQL
 
 ## 重要注意事项
 
-- **环境变量**：容器内环境变量名（`POSTGRES_HOST` 等）与 `config.ts` 中读取的 `process.env.POSTGRES_HOST` 严格一致。docker-compose.yml 通过 `.env` 中的 `BACKEND_*` 变量间接设置容器环境变量，这一映射关系保持不变。`UPSTREAM_TIMEOUT_MS`（默认 120000）控制向上游 LLM 发起请求的超时时间。
+- **环境变量**：容器内环境变量名（`POSTGRES_HOST` 等）与 `config.ts` 中读取的 `process.env.POSTGRES_HOST` 严格一致。docker-compose.yml 通过 `.env` 中的 `BACKEND_*` 变量间接设置容器环境变量，这一映射关系保持不变。
 - **Admin API 无认证**：`/api/admin/*` 路由没有任何认证机制，仅依赖 CORS（allow_origins=["*"]）。
 - **Drizzle `$defaultFn`**：id、created_at、updated_at 的默认值在应用层生成（`$defaultFn`），而非依赖数据库 DEFAULT 约束。不要改用 `defaultRandom()` 或 `defaultNow()`。
 - **运行时**：开发使用 `tsx watch` 热重载。生产 Docker 使用两阶段构建，`tsc` 编译后 `node dist/index.js` 运行。

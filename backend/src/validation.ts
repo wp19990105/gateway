@@ -20,6 +20,14 @@ export const upstreamUpdateSchema = z.object({
 const analysisConfigSchema = z.object({
   enabled: z.boolean().describe("是否启用会话分析"),
   sessionHeaderName: z.string().max(200).optional().describe("会话 ID 请求头名称"),
+}).superRefine((data, ctx) => {
+  if (data.enabled && (!data.sessionHeaderName || data.sessionHeaderName.trim() === "")) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "启用会话分析时，会话 ID 请求头名称为必填",
+      path: ["sessionHeaderName"],
+    });
+  }
 });
 
 export const instanceCreateSchema = z.object({

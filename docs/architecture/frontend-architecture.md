@@ -8,9 +8,9 @@
 
 | 组件 | 版本 |
 |---|---|
-| React | 18 |
+| React | 19 |
 | Ant Design | 6.0 |
-| React Router | v6 |
+| React Router | v7 |
 | 构建工具 | Vite |
 
 ## 2. 路由与页面

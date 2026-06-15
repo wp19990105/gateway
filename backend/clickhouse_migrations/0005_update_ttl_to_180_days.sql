@@ -1,0 +1,1 @@
+ALTER TABLE request_log MODIFY TTL timestamp + INTERVAL 180 DAY;
