@@ -1,22 +1,22 @@
 ---
-name: solution-design
-description: 根据需求文档编写技术方案。理解 requirements/ 中的需求后，在 solutions/（子系统方案）或 architecture/（全局架构）中编写对应的技术设计文档。该 skill 仅支持手动触发。
+name: tech-specs
+description: 根据需求文档编写技术方案。理解 requirements/ 中的需求后，在 tech-specs/（子系统方案）或 architecture/（全局架构）中编写对应的技术设计文档。该 skill 仅支持手动触发。
 disable-model-invocation: true
 ---
 
 # 技术方案编写
 
-根据需求文档编写对应的技术方案文档，输出到 `docs/solutions/`（子系统方案）或 `docs/architecture/`（全局架构）。
+根据需求文档编写对应的技术方案文档，输出到 `docs/tech-specs/`（子系统方案）或 `docs/architecture/`（全局架构）。
 
 ## 三层模型
 
 | 层级 | 目录 | 职责 | 范围 |
 |---|---|---|---|
 | 需求 | `docs/requirements/` | WHAT — 要做什么，为什么做 | 按子系统 |
-| 方案 | `docs/solutions/` | HOW（子系统级）— 单个子系统的技术实现方案 | 按子系统 |
+| 方案 | `docs/tech-specs/` | HOW（子系统级）— 单个子系统的技术实现方案 | 按子系统 |
 | 架构 | `docs/architecture/` | HOW（全局）— 跨子系统的系统级设计 | 全局 |
 
-需求→方案一一对应：`requirements/<子系统>/` ↔ `solutions/<子系统>/`
+需求→方案一一对应：`requirements/<子系统>/` ↔ `tech-specs/<子系统>/`
 
 其余目录：`specs/`（代码风格约定）、`decisions/`（ADR 技术决策记录）、`templates/`（文档模板）
 
@@ -34,7 +34,7 @@ disable-model-invocation: true
 
 落笔前，先与用户把设计方案讨论清楚：
 
-1. 判断输出位置：只影响一个子系统 → `solutions/<子系统>/`，跨子系统或系统级 → `architecture/`。无法判断时再向用户确认。
+1. 判断输出位置：只影响一个子系统 → `tech-specs/<子系统>/`，跨子系统或系统级 → `architecture/`。无法判断时再向用户确认。
 2. 如果方案思路不够清晰，引导用户明确：
    - 核心设计决策和为什么这样选
    - 有哪些备选方案及取舍理由

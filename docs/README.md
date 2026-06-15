@@ -7,22 +7,22 @@
 | 层级 | 目录 | 职责 | 粒度 |
 |---|---|---|---|
 | 需求 | `requirements/` | 要做什么 — 功能需求方案 | 按子系统 |
-| 方案 | `solutions/` | 怎么实现 — 子系统技术方案、API 设计 | 按子系统 |
+| 方案 | `tech-specs/` | 怎么实现 — 子系统技术方案、API 设计 | 按子系统 |
 | 测试 | `testing/` | 怎么验证 — E2E 场景、API 测试用例 | API 按子系统 / E2E 按场景 |
 | 架构 | `architecture/` | 整体怎么搭 — 系统级、跨子系统的全局设计 | 全局 |
 | 决策 | `decisions/` | 技术决策记录（ADR） | 全局 |
 
 ### 需求/方案/测试文档的分层
 
-`requirements/`、`solutions/`、`testing/` 均按**子系统**组织为子目录。需求方案按子系统对应（文件数量不强求 1:1：详细需求可能合并到一个方案实现，也可能一个需求点拆分为多个技术方案），测试方案追加验证：
+`requirements/`、`tech-specs/`、`testing/` 均按**子系统**组织为子目录。需求方案按子系统对应（文件数量不强求 1:1：详细需求可能合并到一个方案实现，也可能一个需求点拆分为多个技术方案），测试方案追加验证：
 
 ```
-requirements/proxy/              solutions/proxy/              testing/api/proxy/
+requirements/proxy/              tech-specs/proxy/              testing/api/proxy/
 ├── gateway-proxy.md (概要)      └── runtime.md               └── (API 测试用例)
 ├── admin-upstream.md (详细)
 └── admin-instance.md (详细)
 
-requirements/observability/      solutions/observability/
+requirements/observability/      tech-specs/observability/
 ├── overview.md (概要)           ├── log-audit.md
 ├── log-audit.md (详细)          ├── stream-reconstruction.md
 └── session-analysis.md (详细)   ├── execution-timeline.md
@@ -92,7 +92,7 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 
 ---
 
-## 技术方案（solutions/）
+## 技术方案（tech-specs/）
 
 API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `http://localhost/api/docs`。
 
@@ -100,16 +100,16 @@ API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `htt
 
 | 文件 | 简介 | 状态 |
 |---|---|---|
-| [runtime](solutions/proxy/runtime.md) | 代理运行时：请求流程、路由匹配、URL 构造、认证、响应处理、错误码 | 已实现 |
+| [runtime](tech-specs/proxy/runtime.md) | 代理运行时：请求流程、路由匹配、URL 构造、认证、响应处理、错误码 | 已实现 |
 
 ### 日志与可观测（observability/）
 
 | 文档 | 层级 | 简介 | 状态 |
 |---|---|---|---|
-| [log-audit](solutions/observability/log-audit.md) | 方案 | 日志列表查询、详情 API、双视角报文、前端组件 | 已实现 |
-| [stream-reconstruction](solutions/observability/stream-reconstruction.md) | 方案 | SSE 解析、协议检测、OpenAI/Anthropic 流式还原算法 | 已实现 |
-| [execution-timeline](solutions/observability/execution-timeline.md) | 方案 | Timeline 事件提取、Mermaid DSL 生成、前后端展示组件 | 已实现 |
-| [session-analysis](solutions/observability/session-analysis.md) | 方案 | AggregatingMergeTree 物化视图、会话聚合查询、前端页面 | 已实现 |
+| [log-audit](tech-specs/observability/log-audit.md) | 方案 | 日志列表查询、详情 API、双视角报文、前端组件 | 已实现 |
+| [stream-reconstruction](tech-specs/observability/stream-reconstruction.md) | 方案 | SSE 解析、协议检测、OpenAI/Anthropic 流式还原算法 | 已实现 |
+| [execution-timeline](tech-specs/observability/execution-timeline.md) | 方案 | Timeline 事件提取、Mermaid DSL 生成、前后端展示组件 | 已实现 |
+| [session-analysis](tech-specs/observability/session-analysis.md) | 方案 | AggregatingMergeTree 物化视图、会话聚合查询、前端页面 | 已实现 |
 
 ---
 
@@ -151,6 +151,7 @@ API 测试用例按子系统组织。
 | [deployment](architecture/deployment.md) | 部署拓扑：Nginx 路由规则、Docker Compose 服务、容器网络 | 草稿 |
 | [data-model](architecture/data-model.md) | 数据模型：PostgreSQL 运营表 + ClickHouse 日志表 + 物化视图 | 草稿 |
 | [frontend-architecture](architecture/frontend-architecture.md) | 前端架构：React SPA、路由、布局、API 调用方式 | 草稿 |
+| [ui-design-spec](architecture/ui-design-spec.md) | UI 设计规范：设计令牌、色板、排版、组件约定、文案规范 | 草稿 |
 
 ## 技术决策（decisions/）
 
