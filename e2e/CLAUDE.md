@@ -41,3 +41,25 @@ mock-upstream 是可编程的模拟 LLM 服务器，用于替代真实 LLM 提�
 - `DELETE /__control/requests` — 在测试之间重置状态
 
 mock-upstream 详情见 `mock-upstream/CLAUDE.md`。
+
+## 测试覆盖率检查
+
+完整 CI 运行会自动检查测试方案覆盖率（测试代码 vs `docs/test-specs/` 中定义的用例）。
+
+```bash
+# 本地检查（从项目根目录运行）
+node tools/check-test-coverage.mjs
+
+# 查看 JSON 格式报告
+node tools/check-test-coverage.mjs --format=json
+
+# 自定义阈值
+node tools/check-test-coverage.mjs --threshold=70
+
+# 仅检查特定模块
+node tools/check-test-coverage.mjs --module=upstream-api
+```
+
+覆盖率基于 `[TC-U001]` 标签约定：测试名称中以 `[TC-*]` / `[E2E-*]` 前缀标注对应 spec 用例编号。编写新测试时，从 `docs/test-specs/` 中找到对应用例编号，加入测试名即可建立追溯。
+
+配置文件：`docs/test-specs/manifest.json` — 声明每个 spec 文档与测试目录的映射关系及覆盖率阈值。

@@ -121,7 +121,11 @@ E2E 场景天然跨子系统，按场景组织，不按子系统拆分。
 
 | 文件 | 简介 | 状态 |
 |---|---|---|
-| — | — | — |
+| [upstream-management](test-specs/e2e/upstream-management.md) | 上游管理页面的创建、编辑、删除、校验、API Key 掩码展示 | 已实现 |
+| [instance-management](test-specs/e2e/instance-management.md) | 实例管理页面的创建、编辑、删除、复制 BaseURL、上游关联 | 已实现 |
+| [proxy-forwarding](test-specs/e2e/proxy-forwarding.md) | 代理转发：认证模式、错误透传、SSE 流式、请求体转发、日志写入 | 已实现 |
+| [log-audit](test-specs/e2e/log-audit.md) | 日志审计页面：筛选控件交互、日志列表展示、空状态 | 已实现 |
+| [full-business-flow](test-specs/e2e/full-business-flow.md) | 完整业务流程：上游→实例→代理请求→日志审计 | 已实现 |
 
 ### API 测试（api/）
 
@@ -131,13 +135,15 @@ API 测试用例按子系统组织。
 
 | 文件 | 简介 | 状态 |
 |---|---|---|
-| — | — | — |
+| [admin-upstreams](test-specs/api/proxy/admin-upstreams.md) | 上游 CRUD：创建、列表、详情、更新、删除、参数校验 | 已实现 |
+| [admin-instances](test-specs/api/proxy/admin-instances.md) | 实例 CRUD：创建、列表、详情、更新、删除、auth_mode 校验 | 已实现 |
+| [proxy-gateway](test-specs/api/proxy/proxy-gateway.md) | 代理转发：路由匹配、认证模式、错误处理、SSE 流式、日志写入、并发 | 已实现 |
 
 #### 日志与可观测（api/observability/）
 
 | 文件 | 简介 | 状态 |
 |---|---|---|
-| — | — | — |
+| [log-audit](test-specs/api/observability/log-audit.md) | 日志查询：分页、时间筛选、状态码/实例/路径筛选、组合条件、响应字段控制 | 已实现 |
 
 ---
 

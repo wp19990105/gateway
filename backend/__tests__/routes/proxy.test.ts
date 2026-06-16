@@ -28,7 +28,7 @@ afterEach(async () => {
 
 describe("Proxy routes", () => {
   describe("when instance not found", () => {
-    it("returns 502 for unknown instance path", async () => {
+    it("[TC-P001] returns 502 for unknown instance path", async () => {
       const res = await app.inject({
         method: "POST",
         url: "/gateway/nonexistent/v1/chat/completions",
@@ -41,7 +41,7 @@ describe("Proxy routes", () => {
   });
 
   describe("auth_mode: fixed", () => {
-    it("replaces Authorization header with upstream api_key for openai protocol", async () => {
+    it("[TC-P002] replaces Authorization header with upstream api_key for openai protocol", async () => {
       const [up] = await db
         .insert(upstreamLLM)
         .values({
@@ -78,7 +78,7 @@ describe("Proxy routes", () => {
       expect(scope.isDone()).toBe(true);
     });
 
-    it("sets x-api-key header for anthropic protocol in fixed mode", async () => {
+    it("[TC-P003] sets x-api-key header for anthropic protocol in fixed mode", async () => {
       const [up] = await db
         .insert(upstreamLLM)
         .values({
@@ -116,7 +116,7 @@ describe("Proxy routes", () => {
   });
 
   describe("auth_mode: passthrough", () => {
-    it("forwards the client's Authorization header unchanged", async () => {
+    it("[TC-P004] forwards the client's Authorization header unchanged", async () => {
       const [up] = await db
         .insert(upstreamLLM)
         .values({
@@ -154,7 +154,7 @@ describe("Proxy routes", () => {
   });
 
   describe("upstream error handling", () => {
-    it("returns 502 and error detail when upstream responds with 500", async () => {
+    it("[TC-P005] returns 502 and error detail when upstream responds with 500", async () => {
       const [up] = await db
         .insert(upstreamLLM)
         .values({
@@ -187,7 +187,7 @@ describe("Proxy routes", () => {
       expect(res.statusCode).toBe(500);
     });
 
-    it("returns 502 when upstream is unreachable", async () => {
+    it("[TC-P006] returns 502 when upstream is unreachable", async () => {
       const [up] = await db
         .insert(upstreamLLM)
         .values({
@@ -222,7 +222,7 @@ describe("Proxy routes", () => {
   });
 
   describe("SSE streaming", () => {
-    it("forwards SSE stream from upstream", async () => {
+    it("[TC-P007] forwards SSE stream from upstream", async () => {
       const [up] = await db
         .insert(upstreamLLM)
         .values({
@@ -270,7 +270,7 @@ describe("Proxy routes", () => {
   });
 
   describe("ClickHouse logging", () => {
-    it("writes request log to ClickHouse on successful proxy request", async () => {
+    it("[TC-P008] writes request log to ClickHouse on successful proxy request", async () => {
       const [up] = await db
         .insert(upstreamLLM)
         .values({
@@ -316,7 +316,7 @@ describe("Proxy routes", () => {
       expect(item.upstream_name).toBe("Log Test Upstream");
     });
 
-    it("writes request log with error_msg when upstream returns 500", async () => {
+    it("[TC-P009] writes request log with error_msg when upstream returns 500", async () => {
       const [up] = await db
         .insert(upstreamLLM)
         .values({
@@ -360,7 +360,7 @@ describe("Proxy routes", () => {
       expect(item.instance_id).toBe(instanceId);
     });
 
-    it("writes request log with error_msg when upstream is unreachable", async () => {
+    it("[TC-P010] writes request log with error_msg when upstream is unreachable", async () => {
       const [up] = await db
         .insert(upstreamLLM)
         .values({
@@ -404,7 +404,7 @@ describe("Proxy routes", () => {
   });
 
   describe("Concurrent requests", () => {
-    it("handles multiple concurrent requests to the same instance", async () => {
+    it("[TC-P011] handles multiple concurrent requests to the same instance", async () => {
       const [up] = await db
         .insert(upstreamLLM)
         .values({

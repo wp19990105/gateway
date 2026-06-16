@@ -9,13 +9,13 @@ test.describe("Admin Upstreams API", () => {
     await resetMockRules();
   });
 
-  test("GET /upstreams returns empty list", async ({ request }) => {
+  test("[TC-U004] GET /upstreams returns empty list", async ({ request }) => {
     const res = await request.get("/api/admin/upstreams");
     expect(res.status()).toBe(200);
     expect(await res.json()).toEqual([]);
   });
 
-  test("POST /upstreams creates an upstream", async ({ request }) => {
+  test("[TC-U001] POST /upstreams creates an upstream", async ({ request }) => {
     const payload = upstreamPayload();
     const res = await request.post("/api/admin/upstreams", {
       data: payload,
@@ -30,7 +30,7 @@ test.describe("Admin Upstreams API", () => {
     expect(body.createdAt).toBeDefined();
   });
 
-  test("GET /upstreams returns list with created upstreams", async ({
+  test("[TC-U005] GET /upstreams returns list with created upstreams", async ({
     request,
   }) => {
     await request.post("/api/admin/upstreams", { data: upstreamPayload() });
@@ -41,7 +41,7 @@ test.describe("Admin Upstreams API", () => {
     expect(list[0].name).toBe("E2E Test Upstream");
   });
 
-  test("GET /upstreams/:id returns single upstream", async ({ request }) => {
+  test("[TC-U006] GET /upstreams/:id returns single upstream", async ({ request }) => {
     const createRes = await request.post("/api/admin/upstreams", {
       data: upstreamPayload(),
     });
@@ -53,7 +53,7 @@ test.describe("Admin Upstreams API", () => {
     expect(body.name).toBe(created.name);
   });
 
-  test("GET /upstreams/:id returns 404 for non-existent", async ({
+  test("[TC-U007] GET /upstreams/:id returns 404 for non-existent", async ({
     request,
   }) => {
     const res = await request.get(
@@ -62,7 +62,7 @@ test.describe("Admin Upstreams API", () => {
     expect(res.status()).toBe(404);
   });
 
-  test("PUT /upstreams/:id updates an upstream", async ({ request }) => {
+  test("[TC-U008] PUT /upstreams/:id updates an upstream", async ({ request }) => {
     const createRes = await request.post("/api/admin/upstreams", {
       data: upstreamPayload(),
     });
@@ -76,7 +76,7 @@ test.describe("Admin Upstreams API", () => {
     expect(body.protocol).toBe(created.protocol);
   });
 
-  test("PUT /upstreams/:id returns 404 for non-existent", async ({
+  test("[TC-U009] PUT /upstreams/:id returns 404 for non-existent", async ({
     request,
   }) => {
     const res = await request.put(
@@ -86,7 +86,7 @@ test.describe("Admin Upstreams API", () => {
     expect(res.status()).toBe(404);
   });
 
-  test("DELETE /upstreams/:id deletes and returns 204", async ({
+  test("[TC-U010] DELETE /upstreams/:id deletes and returns 204", async ({
     request,
   }) => {
     const createRes = await request.post("/api/admin/upstreams", {
@@ -101,7 +101,7 @@ test.describe("Admin Upstreams API", () => {
     expect(getRes.status()).toBe(404);
   });
 
-  test("DELETE /upstreams/:id returns 404 for non-existent", async ({
+  test("[TC-U011] DELETE /upstreams/:id returns 404 for non-existent", async ({
     request,
   }) => {
     const res = await request.delete(
@@ -110,7 +110,7 @@ test.describe("Admin Upstreams API", () => {
     expect(res.status()).toBe(404);
   });
 
-  test("POST /upstreams validation error — missing name", async ({
+  test("[TC-U002] POST /upstreams validation error — missing name", async ({
     request,
   }) => {
     const res = await request.post("/api/admin/upstreams", {
@@ -119,7 +119,7 @@ test.describe("Admin Upstreams API", () => {
     expect(res.status()).toBe(400);
   });
 
-  test("POST /upstreams validation error — invalid protocol", async ({
+  test("[TC-U003] POST /upstreams validation error — invalid protocol", async ({
     request,
   }) => {
     const res = await request.post("/api/admin/upstreams", {

@@ -92,6 +92,10 @@ services:
       UI_BASE_URL: http://frontend:80
     volumes:
       - ./e2e/test-results:/app/test-results
+      - ./tools:/app/tools:ro
+      - ./docs/test-specs:/app/docs/test-specs:ro
+      - ./backend/__tests__:/app/backend/__tests__:ro
+      - ./e2e/tests:/app/e2e/tests:ro
     depends_on:
       mock-upstream:
         condition: service_healthy
@@ -100,6 +104,11 @@ services:
       frontend:
         condition: service_healthy
     restart: "no"
+    command: >
+      sh -c "
+        npx playwright test --project=api --project=ui &&
+        node /app/tools/check-test-coverage.mjs --threshold=80
+      "
 
 networks:
   e2e-net:

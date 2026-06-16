@@ -1,0 +1,90 @@
+{
+  "modules": [
+    {
+      "id": "upstream-api",
+      "doc": "api/proxy/admin-upstreams.md",
+      "id_prefix": "TC-U",
+      "test_dirs": [
+        "backend/__tests__/routes/admin.test.ts",
+        "e2e/tests/api/admin-upstreams.spec.ts"
+      ],
+      "threshold": 80
+    },
+    {
+      "id": "instance-api",
+      "doc": "api/proxy/admin-instances.md",
+      "id_prefix": "TC-I",
+      "test_dirs": [
+        "backend/__tests__/routes/admin.test.ts",
+        "e2e/tests/api/admin-instances.spec.ts"
+      ],
+      "threshold": 80
+    },
+    {
+      "id": "proxy-gateway-api",
+      "doc": "api/proxy/proxy-gateway.md",
+      "id_prefix": "TC-P",
+      "test_dirs": [
+        "backend/__tests__/routes/proxy.test.ts",
+        "e2e/tests/api/proxy.spec.ts"
+      ],
+      "threshold": 80
+    },
+    {
+      "id": "log-audit-api",
+      "doc": "api/observability/log-audit.md",
+      "id_prefix": "TC-L",
+      "test_dirs": [
+        "backend/__tests__/routes/admin.test.ts",
+        "e2e/tests/api/admin-logs.spec.ts"
+      ],
+      "threshold": 80
+    },
+    {
+      "id": "e2e-upstream",
+      "doc": "e2e/upstream-management.md",
+      "id_prefix": "E2E-UPSTREAM",
+      "test_dirs": [
+        "e2e/tests/ui/upstream-page.spec.ts"
+      ],
+      "threshold": 100
+    },
+    {
+      "id": "e2e-instance",
+      "doc": "e2e/instance-management.md",
+      "id_prefix": "E2E-INST",
+      "test_dirs": [
+        "e2e/tests/ui/instance-page.spec.ts"
+      ],
+      "threshold": 100
+    },
+    {
+      "id": "e2e-log",
+      "doc": "e2e/log-audit.md",
+      "id_prefix": "E2E-LOG",
+      "test_dirs": [
+        "e2e/tests/ui/log-page.spec.ts"
+      ],
+      "threshold": 100
+    },
+    {
+      "id": "e2e-proxy",
+      "doc": "e2e/proxy-forwarding.md",
+      "id_prefix": "E2E-PROXY",
+      "test_dirs": [
+        "e2e/tests/api/proxy.spec.ts",
+        "e2e/tests/ui/flows.spec.ts"
+      ],
+      "threshold": 100
+    },
+    {
+      "id": "e2e-full-flow",
+      "doc": "e2e/full-business-flow.md",
+      "id_prefix": "E2E-FLOW",
+      "test_dirs": [
+        "e2e/tests/ui/flows.spec.ts"
+      ],
+      "threshold": 100
+    }
+  ]
+}
