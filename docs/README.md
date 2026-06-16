@@ -8,16 +8,16 @@
 |---|---|---|---|
 | 需求 | `requirements/` | 要做什么 — 功能需求方案 | 按子系统 |
 | 方案 | `tech-specs/` | 怎么实现 — 子系统技术方案、API 设计 | 按子系统 |
-| 测试 | `testing/` | 怎么验证 — E2E 场景、API 测试用例 | API 按子系统 / E2E 按场景 |
+| 测试 | `test-specs/` | 怎么验证 — E2E 场景、API 测试用例 | API 按子系统 / E2E 按场景 |
 | 架构 | `architecture/` | 整体怎么搭 — 系统级、跨子系统的全局设计 | 全局 |
 | 决策 | `decisions/` | 技术决策记录（ADR） | 全局 |
 
 ### 需求/方案/测试文档的分层
 
-`requirements/`、`tech-specs/`、`testing/` 均按**子系统**组织为子目录。需求方案按子系统对应（文件数量不强求 1:1：详细需求可能合并到一个方案实现，也可能一个需求点拆分为多个技术方案），测试方案追加验证：
+`requirements/`、`tech-specs/`、`test-specs/` 均按**子系统**组织为子目录。需求方案按子系统对应（文件数量不强求 1:1：详细需求可能合并到一个方案实现，也可能一个需求点拆分为多个技术方案），测试方案追加验证：
 
 ```
-requirements/proxy/              tech-specs/proxy/              testing/api/proxy/
+requirements/proxy/              tech-specs/proxy/              test-specs/api/proxy/
 ├── gateway-proxy.md (概要)      └── runtime.md               └── (API 测试用例)
 ├── admin-upstream.md (详细)
 └── admin-instance.md (详细)
@@ -62,7 +62,7 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 
 - 目录名同样使用**小写 kebab-case**（如 `observability/`、`stream-reconstruction/`）
 - 按子系统建目录，需求/方案按子系统对应（文件数量不强求 1:1）
-- `testing/e2e/` 不按子系统建目录，E2E 场景天然跨子系统
+- `test-specs/e2e/` 不按子系统建目录，E2E 场景天然跨子系统
 
 
 
@@ -84,7 +84,7 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 | ├ [log-audit](requirements/observability/log-audit.md) | 详细 | 日志列表查询筛选、详情双视角报文、流式响应还原、执行链路重建 | 已实现 |
 | └ [session-analysis](requirements/observability/session-analysis.md) | 详细 | 按 session_id 聚合会话，浏览会话内请求序列 | 已实现 |
 
-### 测试支撑（testing/）
+### 测试支撑（test-specs/）
 
 | 文件 | 简介 | 状态 |
 |---|---|---|
@@ -113,7 +113,7 @@ API 接口文档由 `@fastify/swagger` 自动生成，启动后端后访问 `htt
 
 ---
 
-## 测试方案（testing/）
+## 测试方案（test-specs/）
 
 ### E2E 测试（e2e/）
 
@@ -160,6 +160,12 @@ API 测试用例按子系统组织。
 | [ADR-001](decisions/ADR-001-代理请求URL路径去重.md) | 代理转发 URL 拼接时自动去除 baseUrl 与请求路径的重叠部分 | 已采纳 |
 
 ---
+
+## 工作跟踪
+
+| 文件 | 简介 |
+|---|---|
+| [todo](todo.md) | 全局 TODO 跟踪：Bug、需求、文档、技术债务 |
 
 ## 临时文件
 

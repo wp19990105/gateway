@@ -63,9 +63,9 @@ backend:8000 → Fastify
 | `docs/tech-specs/proxy/` | 反向代理技术方案 | 修改代理转发、认证、错误处理、上游/实例管理 API 时 |
 | `docs/tech-specs/observability/` | 可观测性技术方案 | 修改日志查询、会话分析 API 时 |
 | `docs/tech-specs/features/` | 新功能技术方案（临时） | 开发新 feature 时加载对应 feat-xxx.md |
-| `docs/testing/e2e/` | E2E 测试场景 | 编写端到端测试时 |
-| `docs/testing/api/` | API 测试用例 | 编写 API 测试时 |
-| `docs/testing/features/` | 新功能测试方案（临时） | 开发新 feature 时加载对应 feat-xxx.md |
+| `docs/test-specs/e2e/` | E2E 测试场景 | 编写端到端测试时 |
+| `docs/test-specs/api/` | API 测试用例 | 编写 API 测试时 |
+| `docs/test-specs/features/` | 新功能测试方案（临时） | 开发新 feature 时加载对应 feat-xxx.md |
 | `docs/architecture/` | 系统级架构设计、前端架构、UI 设计规范 | 理解整体部署、数据模型、前端架构、UI 一致性时 |
 | `docs/decisions/` | 技术决策记录（ADR） | 需要了解历史决策时 |
 
