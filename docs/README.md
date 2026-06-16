@@ -7,14 +7,14 @@
 | 层级 | 目录 | 职责 | 粒度 |
 |---|---|---|---|
 | 需求 | `requirements/` | 要做什么 — 功能需求方案 | 按子系统 |
-| 方案 | `tech-specs/` | 怎么实现 — 子系统技术方案、API 设计 | 按子系统 |
-| 测试 | `test-specs/` | 怎么验证 — E2E 场景、API 测试用例 | API 按子系统 / E2E 按场景 |
-| 架构 | `architecture/` | 整体怎么搭 — 系统级、跨子系统的全局设计 | 全局 |
+| 技术方案 | `tech-specs/` | 怎么实现 — 子系统技术方案、API 设计 | 按子系统 |
+| 测试方案 | `test-specs/` | 怎么验证 — E2E 场景、API 测试用例 | API 按子系统 / E2E 按场景 |
+| 整体架构 | `architecture/` | 整体怎么搭 — 系统级、跨子系统的全局设计 | 全局 |
 | 决策 | `decisions/` | 技术决策记录（ADR） | 全局 |
 
-### 需求/方案/测试文档的分层
+### 需求/技术方案/测试方案 文档的分层
 
-`requirements/`、`tech-specs/`、`test-specs/` 均按**子系统**组织为子目录。需求方案按子系统对应（文件数量不强求 1:1：详细需求可能合并到一个方案实现，也可能一个需求点拆分为多个技术方案），测试方案追加验证：
+`requirements/`、`tech-specs/`、`test-specs/` 均按**子系统**组织为子目录。需求、技术方案按子系统对应（文件数量不强求 1:1：详细需求可能合并到一个方案实现，也可能一个需求点拆分为多个技术方案），测试方案追加验证：
 
 ```
 requirements/proxy/              tech-specs/proxy/              test-specs/api/proxy/
@@ -31,7 +31,7 @@ requirements/observability/      tech-specs/observability/
 
 - **概要需求文档**：描述该模块的完整范围和边界
 - **详细需求文档**：聚焦单个子功能的细节，Claude 执行具体任务时按需加载
-- **方案文档**：对应子系统的技术实现方案，Claude 实现功能时按需加载
+- **技术方案文档**：对应子系统的技术实现方案，Claude 实现功能时按需加载
 - **测试方案文档**：E2E 测试场景和 API 测试用例，Claude 编写测试时按需加载
 
 API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
@@ -43,10 +43,7 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 
 | 文档类型 | 命名方式 | 示例 |
 |---|---|---|
-| 需求文档 | `小写-kebab-case.md` | `gateway-proxy.md`、`stream-reconstruction.md` |
-| 方案文档 | `小写-kebab-case.md` | `runtime.md` |
-| 测试文档 | `小写-kebab-case.md` | `proxy-flow.md`、`session-query.md` |
-| 架构文档 | `小写-kebab-case.md` | `system-overview.md` |
+| 需求、技术方案、测试方案、架构文档 | `小写-kebab-case.md` | `gateway-proxy.md`|
 | ADR | `ADR-NNN-简短描述.md` | `ADR-001-代理请求URL路径去重.md` |
 | Feature 文档 | `小写-kebab-case.md` | `feat-multi-provider.md` |
 
@@ -61,7 +58,7 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 #### 目录命名规则
 
 - 目录名同样使用**小写 kebab-case**（如 `observability/`、`stream-reconstruction/`）
-- 按子系统建目录，需求/方案按子系统对应（文件数量不强求 1:1）
+- 按子系统建目录，需求/技术方案按子系统对应（文件数量不强求 1:1）
 - `test-specs/e2e/` 不按子系统建目录，E2E 场景天然跨子系统
 
 
@@ -84,7 +81,7 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 | ├ [log-audit](requirements/observability/log-audit.md) | 详细 | 日志列表查询筛选、详情双视角报文、流式响应还原、执行链路重建 | 已实现 |
 | └ [session-analysis](requirements/observability/session-analysis.md) | 详细 | 按 session_id 聚合会话，浏览会话内请求序列 | 已实现 |
 
-### 测试支撑（test-specs/）
+### 测试支撑（testing/）
 
 | 文件 | 简介 | 状态 |
 |---|---|---|
@@ -151,13 +148,22 @@ API 测试用例按子系统组织。
 
 全局性、跨子系统的系统级设计：
 
+### 产品与技术
+
 | 文件 | 简介 | 状态 |
 |---|---|---|
-| [system-overview](architecture/system-overview.md) | 系统架构总览：架构图、子系统导航、关键设计原则 | 草稿 |
+| [product-overview](architecture/product-overview.md) | 产品整体说明：核心概念、业务流程、功能全景（不含技术实现） | 草稿 |
+| [tech-overview](architecture/tech-overview.md) | 技术架构总览：架构图、技术栈、子系统导航、关键设计原则 | 草稿 |
 | [deployment](architecture/deployment.md) | 部署拓扑：Nginx 路由规则、Docker Compose 服务、容器网络 | 草稿 |
 | [data-model](architecture/data-model.md) | 数据模型：PostgreSQL 运营表 + ClickHouse 日志表 + 物化视图 | 草稿 |
 | [frontend-architecture](architecture/frontend-architecture.md) | 前端架构：React SPA、路由、布局、API 调用方式 | 草稿 |
 | [ui-design-spec](architecture/ui-design-spec.md) | UI 设计规范：设计令牌、色板、排版、组件约定、文案规范 | 草稿 |
+
+### 测试架构
+
+| 文件 | 简介 | 状态 |
+|---|---|---|
+| [test-architecture](architecture/test-architecture.md) | 测试架构总览：分层策略、基础设施、可追溯映射 | 草稿 |
 
 ## 技术决策（decisions/）
 

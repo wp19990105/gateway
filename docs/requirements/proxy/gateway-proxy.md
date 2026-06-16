@@ -1,7 +1,7 @@
 # 网关反向代理需求
 
 > 日期：2025-06-13
-> 关联：[system-overview](../../architecture/system-overview.md)
+> 关联：[tech-overview](../../architecture/tech-overview.md)
 
 ## 1. 背景
 

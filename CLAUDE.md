@@ -52,7 +52,7 @@ backend:8000 → Fastify
 
 ## 项目文档（docs/）
 
-[docs/](docs/) 按 需求→技术方案→测试→架构→决策 五层组织，Claude 执行任务时按需加载，不要全量读取：
+[docs/](docs/) 按 需求→技术方案→测试方案→架构→决策 五层组织，Claude 执行任务时按需加载，不要全量读取：
 
 | 目录 | 用途 | 何时加载 |
 |---|---|---|
@@ -66,7 +66,7 @@ backend:8000 → Fastify
 | `docs/test-specs/e2e/` | E2E 测试场景 | 编写端到端测试时 |
 | `docs/test-specs/api/` | API 测试用例 | 编写 API 测试时 |
 | `docs/test-specs/features/` | 新功能测试方案（临时） | 开发新 feature 时加载对应 feat-xxx.md |
-| `docs/architecture/` | 系统级架构设计、前端架构、UI 设计规范 | 理解整体部署、数据模型、前端架构、UI 一致性时 |
+| `docs/architecture/` | 产品说明、技术架构、部署、数据模型、前端架构、UI 设计规范、测试架构 | 理解产品全貌、整体部署、数据模型、前端架构、UI 一致性、测试策略时 |
 | `docs/decisions/` | 技术决策记录（ADR） | 需要了解历史决策时 |
 
 **API 接口文档**由 `@fastify/swagger` 自动生成，启动后端后访问 `http://localhost/api/docs`，无需手动维护。
