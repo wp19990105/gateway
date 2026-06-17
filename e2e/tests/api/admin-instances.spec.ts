@@ -98,7 +98,24 @@ test.describe("Admin Instances API", () => {
     expect(res.status()).toBe(404);
   });
 
-  test("[TC-I-create-missing-upstream-id] POST /instances validation error — missing upstream_id", async ({
+  test("[TC-I-create-passthrough-mode] POST /instances creates an instance with passthrough auth mode", async ({
+    request,
+  }) => {
+    const upstreamId = await createTestUpstream(request);
+    const res = await request.post("/api/admin/instances", {
+      data: {
+        name: "Passthrough Instance",
+        upstream_id: upstreamId,
+        auth_mode: "passthrough",
+      },
+    });
+    expect(res.status()).toBe(201);
+    const body = await res.json();
+    expect(body.authMode).toBe("passthrough");
+    expect(body.pathPrefix).toBeDefined();
+  });
+
+  test("[TC-I-create-missing-upstream-id,TC-I-create-validation-missing-upstream] POST /instances validation error — missing upstream_id", async ({
     request,
   }) => {
     const res = await request.post("/api/admin/instances", {
@@ -107,7 +124,7 @@ test.describe("Admin Instances API", () => {
     expect(res.status()).toBe(400);
   });
 
-  test("[TC-I-create-invalid-auth-mode] POST /instances validation error — invalid auth_mode", async ({
+  test("[TC-I-create-invalid-auth-mode,TC-I-create-validation-auth-mode] POST /instances validation error — invalid auth_mode", async ({
     request,
   }) => {
     const upstreamId = await createTestUpstream(request);
@@ -134,5 +151,14 @@ test.describe("Admin Instances API", () => {
 
     const getRes = await request.get(`/api/admin/instances/${created.id}`);
     expect(getRes.status()).toBe(404);
+  });
+
+  test("[TC-I-delete-not-found] DELETE /instances/:id returns 404 for non-existent", async ({
+    request,
+  }) => {
+    const res = await request.delete(
+      "/api/admin/instances/00000000-0000-0000-0000-000000000000",
+    );
+    expect(res.status()).toBe(404);
   });
 });

@@ -45,7 +45,7 @@ describe("Upstream CRUD", () => {
       expect(body.name).toBe(validUpstream.name);
       expect(body.protocol).toBe(validUpstream.protocol);
       expect(body.baseUrl).toBe(validUpstream.base_url);
-      expect(body.apiKey).toBe(validUpstream.api_key);
+      expect(body.apiKey).toBe("******");
       expect(body.id).toBeDefined();
     });
 
@@ -54,6 +54,21 @@ describe("Upstream CRUD", () => {
         method: "POST",
         url: "/api/admin/upstreams",
         payload: { name: "Test" },
+      });
+
+      expect(res.statusCode).toBe(400);
+    });
+
+    it("[TC-U-create-invalid-protocol] rejects invalid protocol type", async () => {
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/admin/upstreams",
+        payload: {
+          name: "test",
+          protocol: "invalid",
+          base_url: "http://x.com",
+          api_key: "sk",
+        },
       });
 
       expect(res.statusCode).toBe(400);
@@ -215,7 +230,37 @@ describe("Instance CRUD", () => {
       expect(body.pathPrefix).toBeDefined();
     });
 
-    it("[TC-I-create-invalid-auth-mode] rejects invalid auth_mode", async () => {
+    it("[TC-I-create-passthrough-mode] creates an instance with passthrough auth mode", async () => {
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/admin/instances",
+        payload: {
+          name: "Test Instance",
+          upstream_id: upstream.id,
+          auth_mode: "passthrough",
+        },
+      });
+
+      expect(res.statusCode).toBe(201);
+      const body = res.json();
+      expect(body.authMode).toBe("passthrough");
+      expect(body.pathPrefix).toBeDefined();
+    });
+
+    it("[TC-I-create-missing-upstream-id,TC-I-create-validation-missing-upstream] rejects instance creation without upstream_id", async () => {
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/admin/instances",
+        payload: {
+          name: "test",
+          auth_mode: "passthrough",
+        },
+      });
+
+      expect(res.statusCode).toBe(400);
+    });
+
+    it("[TC-I-create-invalid-auth-mode,TC-I-create-validation-auth-mode] rejects invalid auth_mode", async () => {
       const res = await app.inject({
         method: "POST",
         url: "/api/admin/instances",
@@ -279,6 +324,15 @@ describe("Instance CRUD", () => {
       expect(res.statusCode).toBe(200);
       expect(res.json().name).toBe("Updated");
     });
+
+    it("[TC-I-update-not-found] returns 404 for non-existent instance update", async () => {
+      const res = await app.inject({
+        method: "PUT",
+        url: "/api/admin/instances/00000000-0000-0000-0000-000000000000",
+        payload: { name: "nope" },
+      });
+      expect(res.statusCode).toBe(404);
+    });
   });
 
   describe("DELETE /instances/:id", () => {
@@ -299,6 +353,14 @@ describe("Instance CRUD", () => {
         url: `/api/admin/instances/${created.id}`,
       });
       expect(res.statusCode).toBe(204);
+    });
+
+    it("[TC-I-delete-not-found] returns 404 when deleting non-existent instance", async () => {
+      const res = await app.inject({
+        method: "DELETE",
+        url: "/api/admin/instances/00000000-0000-0000-0000-000000000000",
+      });
+      expect(res.statusCode).toBe(404);
     });
   });
 });

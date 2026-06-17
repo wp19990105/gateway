@@ -14,9 +14,8 @@ import {
 import { queryLogs, queryLogById, getInstanceStats, querySessions, querySessionRequests } from "../clickhouse.js";
 import { computeTimeline, generateSequenceDSL } from "../timeline.js";
 
-function maskApiKey(key: string): string {
-  if (key.length <= 4) return "****";
-  return "****" + key.slice(-4);
+function maskApiKey(_key: string): string {
+  return "******";
 }
 
 function maskUpstreamApiKey(upstream: Record<string, unknown>): Record<string, unknown> {

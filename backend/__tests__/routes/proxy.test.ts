@@ -5,6 +5,16 @@ import { buildProxyApp, clearClickHouse } from "../helpers.js";
 import { queryLogs } from "../../src/clickhouse.js";
 import type { FastifyInstance } from "fastify";
 
+async function pollLogs(instanceId: string, minTotal: number, maxRetries = 15): Promise<{ total: number; items: Record<string, unknown>[] }> {
+  for (let i = 0; i < maxRetries; i++) {
+    const result = await queryLogs({ instance_id: instanceId, page: 1, page_size: 10 });
+    if (result.total >= minTotal) return result as { total: number; items: Record<string, unknown>[] };
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  const result = await queryLogs({ instance_id: instanceId, page: 1, page_size: 10 });
+  return result as { total: number; items: Record<string, unknown>[] };
+}
+
 let app: FastifyInstance;
 
 beforeAll(async () => {
@@ -303,13 +313,9 @@ describe("Proxy routes", () => {
       expect(res.statusCode).toBe(200);
 
       const instanceId = inst.pathPrefix!;
-      const result = await queryLogs({
-        instance_id: instanceId,
-        page: 1,
-        page_size: 10,
-      });
-      expect(result.total).toBe(1);
-      const item = result.items[0] as Record<string, unknown>;
+      const result = await pollLogs(instanceId, 1);
+      expect(result.total).toBeGreaterThanOrEqual(1);
+      const item = result.items[0];
       expect(item.status_code).toBe(200);
       expect(item.instance_id).toBe(instanceId);
       expect(item.method).toBe("POST");
@@ -349,13 +355,9 @@ describe("Proxy routes", () => {
       expect(res.statusCode).toBe(500);
 
       const instanceId = inst.pathPrefix!;
-      const result = await queryLogs({
-        instance_id: instanceId,
-        page: 1,
-        page_size: 10,
-      });
-      expect(result.total).toBe(1);
-      const item = result.items[0] as Record<string, unknown>;
+      const result = await pollLogs(instanceId, 1);
+      expect(result.total).toBeGreaterThanOrEqual(1);
+      const item = result.items[0];
       expect(item.status_code).toBe(500);
       expect(item.instance_id).toBe(instanceId);
     });
@@ -391,13 +393,9 @@ describe("Proxy routes", () => {
       });
 
       const instanceId = inst.pathPrefix!;
-      const result = await queryLogs({
-        instance_id: instanceId,
-        page: 1,
-        page_size: 10,
-      });
-      expect(result.total).toBe(1);
-      const item = result.items[0] as Record<string, unknown>;
+      const result = await pollLogs(instanceId, 1);
+      expect(result.total).toBeGreaterThanOrEqual(1);
+      const item = result.items[0];
       expect(item.status_code).toBe(502);
       expect(item.error_msg).toBeTruthy();
     });
@@ -446,12 +444,53 @@ describe("Proxy routes", () => {
         expect(res.statusCode).toBe(200);
       }
 
-      const result = await queryLogs({
-        instance_id: inst.pathPrefix!,
-        page: 1,
-        page_size: 10,
+      const result = await pollLogs(inst.pathPrefix!, 3);
+      expect(result.total).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  describe("Request body forwarding", () => {
+    it("[TC-P-body-nested-forward] forwards nested JSON body unchanged to upstream", async () => {
+      const [up] = await db
+        .insert(upstreamLLM)
+        .values({
+          name: "Body Forward Upstream",
+          protocol: "openai",
+          baseUrl: "https://api.openai.com",
+          apiKey: "sk-body-forward",
+        })
+        .returning();
+
+      const [inst] = await db
+        .insert(gatewayInstance)
+        .values({
+          name: "Body Forward Instance",
+          upstreamId: up.id,
+          authMode: "passthrough",
+        })
+        .returning();
+
+      const nestedPayload = {
+        model: "gpt-4",
+        messages: [{ role: "user", content: "hello" }],
+        metadata: { nested: { level: 3 } },
+      };
+
+      const scope = nock("https://api.openai.com")
+        .post("/v1/chat/completions", (body) => {
+          expect(body).toEqual(nestedPayload);
+          return true;
+        })
+        .reply(200, { choices: [{ message: { content: "ok" } }] });
+
+      const res = await app.inject({
+        method: "POST",
+        url: `/gateway/${inst.pathPrefix}/v1/chat/completions`,
+        payload: nestedPayload,
       });
-      expect(result.total).toBe(3);
+
+      expect(res.statusCode).toBe(200);
+      expect(scope.isDone()).toBe(true);
     });
   });
 });

@@ -119,4 +119,16 @@ test.describe("Log Page UI", () => {
 
     await expect(page.getByText("Log Filter Instance")).toBeVisible();
   });
+
+  test("[E2E-LOG-empty-state] shows empty placeholder when no logs exist", async ({ page }) => {
+    await page.goto("/logs");
+    await page.waitForSelector(".ant-table");
+
+    // Table should be empty with empty state placeholder
+    const rowCount = await page.locator(".ant-table-row").count();
+    expect(rowCount).toBe(0);
+
+    // Ant Design shows empty placeholder text
+    await expect(page.locator(".ant-empty, .ant-table-empty").first()).toBeVisible({ timeout: 5000 });
+  });
 });

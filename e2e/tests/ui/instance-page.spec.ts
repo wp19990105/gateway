@@ -130,4 +130,20 @@ test.describe("Instance Page UI", () => {
     await expect(page.getByText("删除成功")).toBeVisible({ timeout: 5000 });
     await expect(page.getByText("Delete Instance")).not.toBeVisible({ timeout: 5000 });
   });
+
+  test("[E2E-INST-form-validation] submitting without selecting upstream shows validation error", async ({ page }) => {
+    await page.goto("/instances");
+    await page.waitForSelector(".ant-table");
+
+    await page.getByRole("button", { name: "创建网关实例" }).click();
+    await page.waitForSelector(".ant-modal");
+
+    await page.locator("#name").fill("No Upstream Instance");
+
+    // Submit without selecting upstream — should trigger backend 400
+    await page.getByRole("button", { name: "确 定" }).click();
+
+    // Should show an error message (toast or inline validation)
+    await expect(page.locator(".ant-message-notice").or(page.locator(".ant-form-item-explain-error"))).toBeVisible({ timeout: 5000 });
+  });
 });
