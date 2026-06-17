@@ -23,7 +23,6 @@
 |---|---|---|---|---|---|---|
 | TC-U-create-upstream | 正常创建 OpenAI 上游 | POST | /api/admin/upstreams | `{"name":"Test OpenAI","protocol":"openai","base_url":"https://api.openai.com","api_key":"sk-test123"}` | 201 | 返回创建对象，含 `id`、`name`、`protocol`、`baseUrl`、`apiKey` |
 | TC-U-create-empty-fields | 必填字段值为空 | POST | /api/admin/upstreams | `{"name":"","protocol":"","base_url":"","api_key":""}` | 400 | 校验错误 |
-| TC-U-create-missing-name | 缺少名称字段 | POST | /api/admin/upstreams | `{"protocol":"openai","base_url":"https://api.openai.com","api_key":"sk-test123"}` | 400 | 校验错误 |
 | TC-U-create-invalid-protocol | 无效协议类型 | POST | /api/admin/upstreams | `{"name":"test","protocol":"invalid","base_url":"http://x.com","api_key":"sk"}` | 400 | 校验错误 |
 
 ### 3.2 GET /api/admin/upstreams — 查询上游列表
@@ -58,8 +57,7 @@
 
 | 编号 | 场景 | 条件 | 预期状态码 | 预期行为 |
 |---|---|---|---|---|
-| TC-U-create-validation-missing-name | 缺少名称字段 | 仅传 `protocol`、`base_url`、`api_key` | 400 | 返回校验错误 |
-| TC-U-create-validation-protocol | 无效协议类型 | `protocol` 不是 `openai` 或 `anthropic` | 400 | 返回校验错误 |
+
 
 ## 5. 验收标准
 

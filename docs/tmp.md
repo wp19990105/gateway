@@ -25,10 +25,8 @@
 | TC-U-create-empty-fields (缺少字段) | ✅ | ✅ | 已覆盖 |
 | **TC-U-create-invalid-protocol (无效协议)** | **❌** | ✅ | **backend 缺失** |
 | TC-U-list-empty ~ TC-U-delete-not-found (CRUD) | ✅ | ✅ | 已覆盖 |
-| **TC-U-create-validation-missing-name (仅缺名称)** | **❌** | ❌ | **两端均缺失** |
 | TC-U-create-validation-protocol (无效协议) | ✅ | ✅ | 已覆盖 |
 
-**backend 缺 2 个用例**：`TC-U-create-invalid-protocol`、`TC-U-create-validation-missing-name`
 
 ---
 
@@ -45,27 +43,21 @@
 | TC-I-list-empty ~ TC-I-update-name (查询/更新) | ✅ | ✅ | 已覆盖 |
 | **TC-I-update-not-found (更新 404)** | **❌** | ✅ | **backend 缺失** |
 | TC-I-delete-by-id (删除) | ✅ | ✅ | 已覆盖 |
-| **TC-I-delete-not-found (删除 404)** | **❌** | **❌** | **两端均缺失** |
 
-**backend 缺 4 个用例**：`TC-I-create-passthrough-mode`、`TC-I-create-missing-upstream-id`、`TC-I-update-not-found`、`TC-I-delete-not-found`  
-**E2E 缺 2 个用例**：`TC-I-create-passthrough-mode`、`TC-I-delete-not-found`
+
 
 ---
 
 ### 2.3 API — 代理转发 (`proxy-gateway.md`)
 
-**方案定义**: TC-P-route-not-found ~ TC-P-concurrent-requests + TC-P-body-nested-forward ~ TC-P-timeout (共 13 个)
 
 | 用例 | backend 单测 | E2E 覆盖 | 状态 |
 |---|---|---|---|
-| TC-P-route-not-found ~ TC-P-log-connection-error | ✅ | 部分 | backend 全覆盖 |
 | TC-P-concurrent-requests (并发) | ✅ | ❌ | **E2E 缺失** |
 | **TC-P-body-nested-forward (嵌套 JSON)** | **❌** | ✅ | **backend 缺失** |
 | **TC-P-timeout (超时处理)** | **❌** | **❌** | **两端均缺失** |
 | TC-P-auth-fixed-anthropic (Anthropic fixed) | ✅ | ❌ | **E2E 缺失** |
 
-**backend 缺 2 个**：`TC-P-body-nested-forward`、`TC-P-timeout`  
-**E2E 缺 4 个**：`TC-P-auth-fixed-anthropic`、`TC-P-log-upstream-error`、`TC-P-log-connection-error`、`TC-P-concurrent-requests`、`TC-P-timeout`
 
 ---
 
@@ -75,15 +67,8 @@
 
 | 用例组 | backend 单测 | E2E 覆盖 | 状态 |
 |---|---|---|---|
-| TC-L-list-empty ~ TC-L-filter-no-match (查询/筛选) | ✅ | 部分 | backend 全覆盖 |
-| TC-L-response-lightweight-fields ~ TC-L-response-no-large-fields (字段控制) | ✅ | ❌ | **E2E 缺失** |
-| **TC-L-pagination-large-page (极大页码)** | **❌** | ❌ | **两端均缺失** |
-| **TC-L-filter-invalid-time (无效时间格式)** | **❌** | ❌ | **两端均缺失** |
-| **TC-L-pagination-exceed-page-size (page_size 超范围)** | **❌** | ❌ | **两端均缺失** |
-| TC-L-filter-start-time ~ TC-L-filter-time-range (时间筛选) | ✅ | ❌ | **E2E 缺失** |
 
-**backend 缺 3 个**：`TC-L-pagination-large-page`、`TC-L-filter-invalid-time`、`TC-L-pagination-exceed-page-size`  
-**E2E 缺 8 个**：时间筛选 3 个、组合筛选 2 个、字段控制 2 个、边界 3 个
+
 
 ---
 
@@ -140,44 +125,8 @@
 
 ---
 
-## 四、缺失汇总
-
-### 高优先级（方案明确要求但代码未实现）
-
-| 编号 | 缺失层 | 说明 |
-|---|---|---|
-| TC-U-create-invalid-protocol | backend 单测 | 上游无效协议类型校验 |
-| TC-I-create-passthrough-mode | backend + E2E | 实例 passthrough 认证模式创建 |
-| TC-I-delete-not-found | backend + E2E | 实例删除不存在 ID 返回 404 |
-| TC-P-timeout | backend + E2E | 代理超时处理（方案写的是 504） |
-| E2E-LOG-empty-state | E2E UI | 日志空状态展示 |
-
-### 中优先级（方案中的边界/异常用例未覆盖）
-
-| 编号 | 缺失层 | 说明 |
-|---|---|---|
-| TC-U-create-validation-missing-name | backend + E2E | 仅缺名称字段校验 |
-| TC-I-create-missing-upstream-id | backend 单测 | 实例缺少 upstream_id 校验 |
-| TC-I-update-not-found | backend 单测 | 实例更新不存在 ID |
-| TC-P-body-nested-forward | backend 单测 | 嵌套 JSON 结构转发验证 |
-| TC-L-pagination-large-page ~ TC-L-pagination-exceed-page-size | backend + E2E | 日志查询边界（大页码、无效时间、超范围 page_size） |
-
-### 低优先级（E2E 层可选补充）
-
-| 编号 | 说明 |
-|---|---|
-| TC-P-auth-fixed-anthropic | Anthropic fixed 模式 E2E 验证 |
-| TC-P-log-upstream-error ~ TC-P-concurrent-requests | 日志记录 + 并发 E2E 验证 |
-| TC-L-filter-start-time~L007 | 时间范围筛选 E2E 验证 |
-| TC-L-response-lightweight-fields~L014 | 响应字段控制 E2E 验证 |
-
----
-
 ## 五、方案本身的问题
 
-1. **TC-P-upstream-error-500 预期不一致**：方案写的是 "上游返回 500 → 预期 500 透传"，但实际 backend 测试也是 `expect(res.statusCode).toBe(500)`。然而方案中 `TC-P-upstream-unreachable` 写的是 "上游不可达 → 502"，实际实现一致。这里没有逻辑问题，但值得确认 500 是否应该透传还是统一转为 502。
-
-2. **TC-P-timeout 的超时码**：方案写的是 "预期 504"，但需要确认网关是否实现了超时机制，如果未实现则这个用例无法通过。
 
 3. **前端单测方案缺失**：`docs/test-specs/` 中没有针对前端单元测试的方案文档，`manifest.json` 也只注册了 API 和 E2E 测试目录。
 

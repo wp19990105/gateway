@@ -85,6 +85,33 @@
         "e2e/tests/ui/flows.spec.ts"
       ],
       "threshold": 100
+    },
+    {
+      "id": "frontend-upstream",
+      "doc": "frontend/upstream-page.md",
+      "id_prefix": "UT-UP",
+      "test_dirs": [
+        "frontend/__tests__/pages/UpstreamPage.test.tsx"
+      ],
+      "threshold": 80
+    },
+    {
+      "id": "frontend-instance",
+      "doc": "frontend/instance-page.md",
+      "id_prefix": "UT-INST",
+      "test_dirs": [
+        "frontend/__tests__/pages/InstancePage.test.tsx"
+      ],
+      "threshold": 80
+    },
+    {
+      "id": "frontend-log",
+      "doc": "frontend/log-page.md",
+      "id_prefix": "UT-LOG",
+      "test_dirs": [
+        "frontend/__tests__/pages/LogPage.test.tsx"
+      ],
+      "threshold": 80
     }
   ]
 }

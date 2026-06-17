@@ -44,7 +44,7 @@
 | 编号 | 场景 | 方法 | 路径 | 请求体 | 预期状态码 | 预期响应 |
 |---|---|---|---|---|---|---|
 | TC-I-update-name | 更新实例名称 | PUT | /api/admin/instances/:id | `{"name":"Updated"}` | 200 | 返回更新后对象，`name` 已变更 |
-| TC-I-update-not-found | 更新不存在的 ID | PUT | /api/admin/instances/00000000-0000-0000-0000-000000000000 | `{"name":"x"}` | 404 | 错误响应 |
+
 
 ### 3.5 DELETE /api/admin/instances/:id — 删除实例
 

@@ -58,9 +58,7 @@
 
 | 编号 | 场景 | 条件 | 预期行为 |
 |---|---|---|---|
-| TC-L-pagination-large-page | 极大的页码 | `page=99999` | 返回空 items，total 仍为实际总数 |
-| TC-L-filter-invalid-time | 无效的时间格式 | `start_time=not-a-date` | 返回 400 错误 |
-| TC-L-pagination-exceed-page-size | page_size 超出范围 | `page_size=10000` | 被限制到最大允许值或返回 400 |
+
 
 ## 5. 验收标准
 

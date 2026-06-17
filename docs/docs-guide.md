@@ -164,6 +164,16 @@ API 测试用例按子系统组织。
 |---|---|---|
 | [log-audit](test-specs/api/observability/log-audit.md) | 日志查询：分页、时间筛选、状态码/实例/路径筛选、组合条件、响应字段控制 | 已实现 |
 
+### 前端单元测试（frontend/）
+
+前端单元测试按页面/组件组织，使用 vitest + @testing-library/react + MSW。
+
+| 文件 | 简介 | 状态 |
+|---|---|---|
+| [upstream-page](test-specs/frontend/upstream-page.md) | 上游管理页面：渲染、数据展示、弹窗交互、API 错误、空状态 | 已实现 |
+| [instance-page](test-specs/frontend/instance-page.md) | 网关实例页面：渲染、数据展示、弹窗交互、API 错误 | 已实现 |
+| [log-page](test-specs/frontend/log-page.md) | 日志查询页面：筛选器渲染、数据展示、API 错误 | 已实现 |
+
 ---
 
 ## 技术决策（decisions/）
