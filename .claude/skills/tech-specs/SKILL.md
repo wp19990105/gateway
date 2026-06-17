@@ -1,16 +1,16 @@
 ---
 name: tech-specs
-description: 编写或修改技术方案文档。遵循项目 docs/README.md 目录的模块结构和要求，创建或编辑技术设计文档。
+description: 编写或修改技术方案文档。遵循项目 docs/docs-guide.md 目录的模块结构和要求，创建或编辑技术设计文档。
 disable-model-invocation: true
 ---
 
 # 技术方案文档管理
 
-遵循 `docs/README.md` 中的文档结构维护原则，按照项目 `docs/tech-specs/` 的模块结构，参考模板编写或修改技术方案文档。
+遵循 `docs/docs-guide.md` 中的文档结构维护原则，按照项目 `docs/tech-specs/` 的模块结构，参考模板编写或修改技术方案文档。
 
 ## 项目文档体系
 
-- `docs/README.md`：文档入口，包含模块划分和文档索引
+- `docs/docs-guide.md`：文档入口，包含模块划分和文档索引
 - `docs/tech-specs/`：技术方案目录
   - `tech-specs/<subsystem>/`：子系统技术方案（长期维护，与需求文档对应）
   - `tech-specs/features/`：跨子系统临时技术方案（设计阶段使用，上线前合回后删除）
@@ -18,6 +18,8 @@ disable-model-invocation: true
 
 
 需求→方案对应：`requirements/<子系统>/` ↔ `tech-specs/<子系统>/`，（文件数量不强求 1:1：详细需求可能合并到一个方案实现，也可能一个需求点拆分为多个技术方案）
+
+> **强制规则：** 每次创建/修改/删除技术方案文档后，必须同步更新 `docs/docs-guide.md` 的对应索引表。此步骤不可跳过，是文档变更的组成部分。
 
 ## 流程
 
@@ -57,7 +59,7 @@ disable-model-invocation: true
 
 1. 从 `templates/feature.md` 拷贝模板结构，按模板引导填写
 2. 编写完成后，文档路径为：`docs/tech-specs/features/<功能名-kebab-case>.md`
-3. 在 `docs/README.md` 中不需要为 feature 文档添加索引条目（它是临时的），但确保 features 目录在结构示例中已存在
+3. 在 `docs/docs-guide.md` 中不需要为 feature 文档添加索引条目（它是临时的），但确保 features 目录在结构示例中已存在
 
 #### 2.4 修改 feature 技术方案
 
@@ -81,8 +83,8 @@ disable-model-invocation: true
 如果是对应新模块的技术方案：
 
 - 从 `templates/subsystem.md` 拷贝模板，按模板引导编写
-- 按 `docs/README.md` 的命名约定和目录结构放置文档
-- 更新 `docs/README.md` 索引表
+- 按 `docs/docs-guide.md` 的命名约定和目录结构放置文档
+- 更新 `docs/docs-guide.md` 索引表
 
 如果是新建全局架构文档（`docs/architecture/`），则从 `templates/architecture.md` 拷贝模板。
 
@@ -105,11 +107,11 @@ disable-model-invocation: true
 按涉及的各子系统逐项处理：
 
 1. **已存在的子系统**：读取对应的子系统方案文档，根据 feature 方案中的设计内容，将新增内容合入（追加新章节或在已有章节中补充细节）。同步更新日期。
-2. **全新的子系统**：按 `docs/README.md` 的目录结构创建子系统目录，从 `templates/subsystem.md` 拷贝模板，理解 feature 方案中的内容并按照模板写入。
+2. **全新的子系统**：按 `docs/docs-guide.md` 的目录结构创建子系统目录，从 `templates/subsystem.md` 拷贝模板，理解 feature 方案中的内容并按照模板写入。
 
 #### 4.3 更新 README 索引
 
-1. 新增或修改的子系统方案文档，在 `docs/README.md` 索引表中添加/更新条目
+1. 新增或修改的子系统方案文档，在 `docs/docs-guide.md` 索引表中添加/更新条目
 2. 确保目录结构示例能反映当前子系统组织
 
 #### 4.4 删除 feature 方案

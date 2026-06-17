@@ -12,4 +12,3 @@
 | TD-008 | 技术债务 | — | — | — | — | — |
 | TD-009 | 其他 | — | — | — | — | — |
 | TD-010 | Skill 完善 | — | Skill 模板需要打磨、缺少修复 bug 后更新文档的 skill | .claude/skills/ | 2026-06-16 | 待处理 |
-| TD-011 | 文档整理 | — | 将 docs/README.md 中很多内容抽到 skill 中维护 | docs/README.md | 2026-06-16 | 待处理 |

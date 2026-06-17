@@ -1,5 +1,7 @@
 # 文档索引
 
+> **维护说明：** 本文件中的索引表由各个 skill（requirement / tech-specs / test-specs / adr）自动维护，尽可能减少手动编辑。文档结构原则（五层模型、命名约定、目录组织）是本知识的唯一事实来源，各 skill 通过引用本文件获取这些规则，不在各自 SKILL.md 中重复定义。
+
 ## 文档结构维护原则
 
 ### 五层模型
@@ -61,6 +63,26 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 - 按子系统建目录，需求/技术方案按子系统对应（文件数量不强求 1:1）
 - `test-specs/e2e/` 不按子系统建目录，E2E 场景天然跨子系统
 
+## 架构设计（architecture/）
+
+全局性、跨子系统的系统级设计：
+
+### 产品与技术
+
+| 文件 | 简介 | 状态 |
+|---|---|---|
+| [product-overview](architecture/product-overview.md) | 产品整体说明：核心概念、业务流程、功能全景（不含技术实现） | 草稿 |
+| [tech-overview](architecture/tech-overview.md) | 技术架构总览：架构图、技术栈、子系统导航、关键设计原则 | 草稿 |
+| [deployment](architecture/deployment.md) | 部署拓扑：Nginx 路由规则、Docker Compose 服务、容器网络 | 草稿 |
+| [data-model](architecture/data-model.md) | 数据模型：PostgreSQL 运营表 + ClickHouse 日志表 + 物化视图 | 草稿 |
+| [frontend-architecture](architecture/frontend-architecture.md) | 前端架构：React SPA、路由、布局、API 调用方式 | 草稿 |
+| [ui-design-spec](architecture/ui-design-spec.md) | UI 设计规范：设计令牌、色板、排版、组件约定、文案规范 | 草稿 |
+
+### 测试架构
+
+| 文件 | 简介 | 状态 |
+|---|---|---|
+| [test-architecture](architecture/test-architecture.md) | 测试架构总览：分层策略、基础设施、可追溯映射 | 草稿 |
 
 
 ## 需求方案（requirements/）
@@ -143,27 +165,6 @@ API 测试用例按子系统组织。
 | [log-audit](test-specs/api/observability/log-audit.md) | 日志查询：分页、时间筛选、状态码/实例/路径筛选、组合条件、响应字段控制 | 已实现 |
 
 ---
-
-## 架构设计（architecture/）
-
-全局性、跨子系统的系统级设计：
-
-### 产品与技术
-
-| 文件 | 简介 | 状态 |
-|---|---|---|
-| [product-overview](architecture/product-overview.md) | 产品整体说明：核心概念、业务流程、功能全景（不含技术实现） | 草稿 |
-| [tech-overview](architecture/tech-overview.md) | 技术架构总览：架构图、技术栈、子系统导航、关键设计原则 | 草稿 |
-| [deployment](architecture/deployment.md) | 部署拓扑：Nginx 路由规则、Docker Compose 服务、容器网络 | 草稿 |
-| [data-model](architecture/data-model.md) | 数据模型：PostgreSQL 运营表 + ClickHouse 日志表 + 物化视图 | 草稿 |
-| [frontend-architecture](architecture/frontend-architecture.md) | 前端架构：React SPA、路由、布局、API 调用方式 | 草稿 |
-| [ui-design-spec](architecture/ui-design-spec.md) | UI 设计规范：设计令牌、色板、排版、组件约定、文案规范 | 草稿 |
-
-### 测试架构
-
-| 文件 | 简介 | 状态 |
-|---|---|---|
-| [test-architecture](architecture/test-architecture.md) | 测试架构总览：分层策略、基础设施、可追溯映射 | 草稿 |
 
 ## 技术决策（decisions/）
 

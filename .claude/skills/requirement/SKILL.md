@@ -1,19 +1,21 @@
 ---
 name: requirement
-description: 编写或修改需求文档。遵循项目 docs/README.md 目录的模块结构和要求，创建或编辑需求方案文档。
+description: 编写或修改需求文档。遵循项目 docs/docs-guide.md 目录的模块结构和要求，创建或编辑需求方案文档。
 disable-model-invocation: true
 ---
 
 # 需求文档管理
 
-遵循 `docs/README.md` 中的文档结构维护原则，按照项目 `docs/requirements/` 的模块结构，参考模板编写或修改需求文档。
+遵循 `docs/docs-guide.md` 中的文档结构维护原则，按照项目 `docs/requirements/` 的模块结构，参考模板编写或修改需求文档。
 
 ## 项目文档体系
 
-- `docs/README.md`：文档入口，包含模块划分和文档索引
+- `docs/docs-guide.md`：文档入口，包含模块划分和文档索引
 - `docs/requirements/`：需求文档目录
   - `requirements/<subsystem>/`：子系统需求文档（长期维护，唯一事实来源）
   - `requirements/features/`：跨子系统临时需求文档（设计阶段使用，上线前合回后删除）
+
+> **强制规则：** 每次创建/修改/删除需求文档后，必须同步更新 `docs/docs-guide.md` 的对应索引表。此步骤不可跳过，是文档变更的组成部分。
 
 ## 流程
 
@@ -48,7 +50,7 @@ disable-model-invocation: true
 2. **影响范围表格**是关键字段，它既是开发阶段的影响范围的参考，也是合回时的 checklist
 3. 详细需求按子系统或功能点拆分，以清晰为准
 4. 文档路径：`docs/requirements/features/<功能名-kebab-case>.md`
-5. 在 `docs/README.md` 中不需要为 feature 文档添加索引条目（它是临时的），但确保 features 目录在结构示例中已存在
+5. 在 `docs/docs-guide.md` 中不需要为 feature 文档添加索引条目（它是临时的），但确保 features 目录在结构示例中已存在
 
 #### 2.3 新建子系统文档（如有必要）
 
@@ -73,7 +75,7 @@ disable-model-invocation: true
 
 #### 3.2 新建概要/详细文档
 
-- **概要文档**：从 `templates/overview-requirement.md` 拷贝模板，描述整体模块的 WHAT/WHY。按 `docs/README.md` 的命名约定和目录结构放置，更新 README 索引表。
+- **概要文档**：从 `templates/overview-requirement.md` 拷贝模板，描述整体模块的 WHAT/WHY。按 `docs/docs-guide.md` 的命名约定和目录结构放置，更新 README 索引表。
 - **详细文档**：从 `templates/detailed-requirement.md` 拷贝模板，描述子功能的交互细节。在概要文档下方添加缩进子条目到 README 索引。
 
 #### 3.3 编辑已有文档
@@ -95,11 +97,11 @@ disable-model-invocation: true
 按影响范围表格逐项处理：
 
 1. **已存在的子系统**：读取对应的子系统需求文档，根据 feature 文档中的详细需求，将新增内容合入（追加新章节或在已有章节中补充细节）。同步更新日期。
-2. **全新的子系统**：按 `docs/README.md` 的目录结构创建子系统目录，从 `templates/overview-requirement.md` 或 `templates/detailed-requirement.md` 拷贝模板，理解 feature 文档中的内容并按照模板写入。
+2. **全新的子系统**：按 `docs/docs-guide.md` 的目录结构创建子系统目录，从 `templates/overview-requirement.md` 或 `templates/detailed-requirement.md` 拷贝模板，理解 feature 文档中的内容并按照模板写入。
 
 #### 4.3 更新 README 索引
 
-1. 新增或修改的子系统文档，在 `docs/README.md` 索引表中添加/更新条目
+1. 新增或修改的子系统文档，在 `docs/docs-guide.md` 索引表中添加/更新条目
 2. 确保目录结构示例能反映当前子系统组织
 
 #### 4.4 删除 feature 文档

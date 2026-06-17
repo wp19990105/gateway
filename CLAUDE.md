@@ -71,7 +71,7 @@ backend:8000 → Fastify
 
 **API 接口文档**由 `@fastify/swagger` 自动生成，启动后端后访问 `http://localhost/api/docs`，无需手动维护。
 
-入口文件 [docs/README.md](docs/README.md) 有完整索引。
+入口文件 [docs/docs-guide.md](docs/docs-guide.md) 有完整维护规范与索引。
 
 ## 通用规范
 

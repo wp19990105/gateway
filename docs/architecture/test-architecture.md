@@ -55,7 +55,7 @@ Playwright 容器（测试运行器）
 
 ## 3. 测试方案文档
 
-测试方案文档位于 `docs/test-specs/`，按 E2E 场景和 API 子系统组织。完整索引见 [docs/README.md](../README.md)。
+测试方案文档位于 `docs/test-specs/`，按 E2E 场景和 API 子系统组织。完整索引见 [docs/docs-guide.md](../docs-guide.md)。
 
 
 ### 3.1 可追溯映射

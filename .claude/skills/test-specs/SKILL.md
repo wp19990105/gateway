@@ -1,22 +1,24 @@
 ---
 name: test-specs
-description: 编写或修改测试方案文档。遵循项目 docs/README.md 目录的模块结构和要求，创建或编辑 test-specs 中的测试方案。
+description: 编写或修改测试方案文档。遵循项目 docs/docs-guide.md 目录的模块结构和要求，创建或编辑 test-specs 中的测试方案。
 disable-model-invocation: true
 ---
 
 # 测试方案文档管理
 
-遵循 `docs/README.md` 中的文档结构维护原则，按照项目 `docs/test-specs/` 的模块结构，参考模板编写或修改测试方案文档。
+遵循 `docs/docs-guide.md` 中的文档结构维护原则，按照项目 `docs/test-specs/` 的模块结构，参考模板编写或修改测试方案文档。
 
 ## 项目文档体系
 
-- `docs/README.md`：文档入口，包含模块划分和文档索引
+- `docs/docs-guide.md`：文档入口，包含模块划分和文档索引
 - `docs/test-specs/`：测试方案目录
   - `test-specs/api/<subsystem>/`：API 测试用例（按子系统组织，长期维护）
   - `test-specs/e2e/`：E2E 测试场景（跨子系统，按场景组织，长期维护）
   - `test-specs/features/`：跨子系统临时测试方案（设计阶段使用，上线前合回后删除）
 
 测试→需求→方案的对应：`test-specs/api/<子系统>/` ↔ `requirements/<子系统>/` ↔ `tech-specs/<子系统>/`（文件数量不强求 1:1：一个需求可能对应多个测试用例，也可能多个需求合并到一个测试场景）
+
+> **强制规则：** 每次创建/修改/删除测试方案文档后，必须同步更新 `docs/docs-guide.md` 的对应索引表。此步骤不可跳过，是文档变更的组成部分。
 
 ## 流程
 
@@ -58,7 +60,7 @@ disable-model-invocation: true
 2. **影响范围表格**是关键字段，列出所有涉及的测试文档，作为合回时的 checklist
 3. API 测试用例按子系统/接口分组，E2E 场景按用户流程描述
 4. 文档路径：`docs/test-specs/features/<功能名-kebab-case>.md`
-5. 在 `docs/README.md` 中不需要为 feature 文档添加索引条目（它是临时的）
+5. 在 `docs/docs-guide.md` 中不需要为 feature 文档添加索引条目（它是临时的）
 
 #### 2.4 修改 feature 测试方案
 
@@ -84,7 +86,7 @@ disable-model-invocation: true
 1. 从 `templates/api-test-case.md` 拷贝模板结构，按模板引导填写
 2. 测试用例聚焦 HTTP 请求/响应断言：状态码、响应体结构、关键字段、错误码
 3. 文档路径：`docs/test-specs/api/<子系统名>/<功能名-kebab-case>.md`
-4. 在 `docs/README.md` 的对应子系统索引表中添加条目
+4. 在 `docs/docs-guide.md` 的对应子系统索引表中添加条目
 
 ### 4. 修改现有测试方案
 
@@ -126,7 +128,7 @@ disable-model-invocation: true
 1. 从 `templates/e2e-scenario.md` 拷贝模板结构，按模板引导填写
 2. E2E 场景按用户操作流程描述，覆盖正常路径和关键异常路径
 3. 文档路径：`docs/test-specs/e2e/<场景名-kebab-case>.md`
-4. 在 `docs/README.md` 的 E2E 测试索引表中添加条目
+4. 在 `docs/docs-guide.md` 的 E2E 测试索引表中添加条目
 
 ### 5. 合回 feature 测试方案到子系统 / E2E
 
@@ -149,7 +151,7 @@ disable-model-invocation: true
 
 #### 5.3 更新 README 索引
 
-1. 新增或修改的测试文档，在 `docs/README.md` 索引表中添加/更新条目
+1. 新增或修改的测试文档，在 `docs/docs-guide.md` 索引表中添加/更新条目
 2. 确保 test-specs 目录结构示例能反映当前组织
 
 #### 5.4 删除 feature 测试方案

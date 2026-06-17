@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 按照项目 `docs/decisions/` 目录和模板 [adr](templates/adr.md)，编写技术决策记录。
 
+> **强制规则：** 每次创建 ADR 文档后，必须同步更新 `docs/docs-guide.md` 的决策索引表。此步骤不可跳过，是文档变更的组成部分。
+
 ## 流程
 
 ### 1. 确认编号和信息
@@ -42,7 +44,7 @@ disable-model-invocation: true
 
 ### 5. 更新索引
 
-更新 `docs/README.md` 中“技术决策（decisions/）”章节的索引表，添加新 ADR 条目。
+更新 `docs/docs-guide.md` 中“技术决策（decisions/）”章节的索引表，添加新 ADR 条目。
 
 ### 6. 报告
 
