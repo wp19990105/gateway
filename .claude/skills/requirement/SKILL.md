@@ -1,6 +1,6 @@
 ---
 name: requirement
-description: 编写或修改需求文档。遵循项目 docs/docs-guide.md 目录的模块结构和要求，创建或编辑需求方案文档。
+description: 编写或修改需求文档。当用户提出新功能需求、修改已有需求、或将 feature 需求合回子系统时自动加载。
 ---
 
 # 需求文档管理

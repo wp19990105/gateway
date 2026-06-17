@@ -37,10 +37,9 @@ function loadManifest() {
 // Spec parsing
 // ============================================================
 function extractApiCaseIds(content) {
-  // Match TC-* IDs from table rows: | TC-U001 | ...
-  // Also match edge cases: | TC-U-E01 | ...
+  // Match TC-* IDs from table rows: | TC-U-create-upstream | ...
   const ids = new Map();
-  const regex = /^\|\s*(TC-\w+(?:-E\d+)?(?:,\s*TC-\w+(?:-E\d+)?)*)\s*\|/gm;
+  const regex = /^\|\s*(TC-\w+-\w[\w-]*\w(?:\s*,\s*TC-\w+-\w[\w-]*\w)*)\s*\|/gm;
   let match;
   while ((match = regex.exec(content)) !== null) {
     // Could be multiple IDs separated by comma
@@ -61,9 +60,9 @@ function extractApiCaseIds(content) {
 }
 
 function extractE2eCaseIds(content) {
-  // Match E2E-* IDs from headers: ### 3.1 title [E2E-UPSTREAM-001]
+  // Match E2E-* IDs from headers: ### 3.1 title [E2E-UPSTREAM-page-load-empty]
   const ids = new Map();
-  const regex = /^###\s+\d+\.\d+\s+.+?\s*\[(E2E-\w+-\d+)\]/gm;
+  const regex = /^###\s+\d+\.\d+\s+.+?\s*\[(E2E-\w+-\w[\w-]*\w)\]/gm;
   let match;
   while ((match = regex.exec(content)) !== null) {
     const id = match[1];

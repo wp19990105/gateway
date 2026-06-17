@@ -21,12 +21,12 @@ test.describe("Upstream Page UI", () => {
     await page.waitForSelector(".ant-table");
   });
 
-  test("[E2E-UPSTREAM-001] page renders table and create button", async ({ page }) => {
+  test("[E2E-UPSTREAM-page-load-empty] page renders table and create button", async ({ page }) => {
     await expect(page.getByText("LLM管理").first()).toBeVisible();
     await expect(page.getByRole("button", { name: "添加上游 LLM" })).toBeVisible();
   });
 
-  test("[E2E-UPSTREAM-002] create upstream via modal form", async ({ page }) => {
+  test("[E2E-UPSTREAM-create-upstream] create upstream via modal form", async ({ page }) => {
     await page.getByRole("button", { name: "添加上游 LLM" }).click();
     await page.waitForSelector(".ant-modal");
 
@@ -53,7 +53,7 @@ test.describe("Upstream Page UI", () => {
     await expect(page.getByText("UI Test Upstream")).toBeVisible({ timeout: 5000 });
   });
 
-  test("[E2E-UPSTREAM-003] edit upstream via modal form", async ({ page }) => {
+  test("[E2E-UPSTREAM-edit-upstream] edit upstream via modal form", async ({ page }) => {
     await createUpstreamViaApi({
       name: "Edit Me",
       protocol: "openai",
@@ -80,7 +80,7 @@ test.describe("Upstream Page UI", () => {
     await expect(page.getByText("Edited Upstream")).toBeVisible({ timeout: 5000 });
   });
 
-  test("[E2E-UPSTREAM-004] delete upstream with popconfirm", async ({ page }) => {
+  test("[E2E-UPSTREAM-delete-upstream] delete upstream with popconfirm", async ({ page }) => {
     await createUpstreamViaApi({
       name: "Delete Me",
       protocol: "openai",
@@ -99,7 +99,7 @@ test.describe("Upstream Page UI", () => {
     await expect(page.getByText("Delete Me")).not.toBeVisible({ timeout: 5000 });
   });
 
-  test("[E2E-UPSTREAM-005] form validation shows errors for empty required fields", async ({ page }) => {
+  test("[E2E-UPSTREAM-form-validation] form validation shows errors for empty required fields", async ({ page }) => {
     await page.getByRole("button", { name: "添加上游 LLM" }).click();
     await page.waitForSelector(".ant-modal");
 
@@ -108,7 +108,7 @@ test.describe("Upstream Page UI", () => {
     await expect(page.locator(".ant-form-item-explain-error").first()).toBeVisible({ timeout: 5000 });
   });
 
-  test("[E2E-UPSTREAM-006] API Key is masked in table", async ({ page }) => {
+  test("[E2E-UPSTREAM-apikey-mask] API Key is masked in table", async ({ page }) => {
     await createUpstreamViaApi({
       name: "Key Mask Test",
       protocol: "openai",

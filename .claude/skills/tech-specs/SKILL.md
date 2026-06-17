@@ -1,6 +1,6 @@
 ---
 name: tech-specs
-description: 编写或修改技术方案文档。遵循项目 docs/docs-guide.md 目录的模块结构和要求，创建或编辑技术设计文档。
+description: 编写或修改技术方案文档。当用户需要进行技术设计、编写实现方案、或将 feature 方案合回子系统时自动加载。
 ---
 
 # 技术方案文档管理

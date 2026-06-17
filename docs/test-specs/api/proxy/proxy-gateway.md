@@ -22,7 +22,7 @@
 
 | 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期响应 |
 |---|---|---|---|---|---|---|---|
-| TC-P001 | 访问不存在的实例 | POST | `/gateway/nonexistent/v1/chat/completions` | — | `{"model":"gpt-4"}` | 502 | `{"detail":"Instance not found"}` |
+| TC-P-route-not-found | 访问不存在的实例 | POST | `/gateway/nonexistent/v1/chat/completions` | — | `{"model":"gpt-4"}` | 502 | `{"detail":"Instance not found"}` |
 
 ### 3.2 认证模式 — fixed（网关代持 Key）
 
@@ -30,10 +30,10 @@
 
 | 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期响应 |
 |---|---|---|---|---|---|---|---|
-| TC-P002 | OpenAI 协议，fixed 模式替换 Authorization 头 | POST | `/gateway/:prefix/v1/chat/completions` | `Authorization: Bearer client-key-should-be-replaced` | `{"model":"gpt-4","messages":[{"role":"user","content":"hi"}]}` | 200 | 上游收到 `Authorization: Bearer sk-upstream-key`，客户端 key 已被替换 |
-| TC-P003 | Anthropic 协议，fixed 模式设置 x-api-key 头 | POST | `/gateway/:prefix/v1/messages` | `x-api-key: client-key-should-be-replaced` | `{"model":"claude-3","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}` | 200 | 上游收到 `x-api-key: sk-ant-upstream-key` |
+| TC-P-auth-fixed-openai | OpenAI 协议，fixed 模式替换 Authorization 头 | POST | `/gateway/:prefix/v1/chat/completions` | `Authorization: Bearer client-key-should-be-replaced` | `{"model":"gpt-4","messages":[{"role":"user","content":"hi"}]}` | 200 | 上游收到 `Authorization: Bearer sk-upstream-key`，客户端 key 已被替换 |
+| TC-P-auth-fixed-anthropic | Anthropic 协议，fixed 模式设置 x-api-key 头 | POST | `/gateway/:prefix/v1/messages` | `x-api-key: client-key-should-be-replaced` | `{"model":"claude-3","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}` | 200 | 上游收到 `x-api-key: sk-ant-upstream-key` |
 
-> TC-P003 前置：upstream `protocol: "anthropic"`, `base_url: "https://api.anthropic.com"`, `api_key: "sk-ant-upstream-key"`。
+> TC-P-auth-fixed-anthropic 前置：upstream `protocol: "anthropic"`, `base_url: "https://api.anthropic.com"`, `api_key: "sk-ant-upstream-key"`。
 
 ### 3.3 认证模式 — passthrough（透传客户端 Key）
 
@@ -41,7 +41,7 @@
 
 | 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期响应 |
 |---|---|---|---|---|---|---|---|
-| TC-P004 | Anthropic 协议，透传 Authorization 头 | POST | `/gateway/:prefix/v1/messages` | `Authorization: Bearer client-original-key` | `{"model":"claude-3","messages":[{"role":"user","content":"hi"}]}` | 200 | 上游收到原始 `Authorization: Bearer client-original-key`，未被替换 |
+| TC-P-auth-passthrough | Anthropic 协议，透传 Authorization 头 | POST | `/gateway/:prefix/v1/messages` | `Authorization: Bearer client-original-key` | `{"model":"claude-3","messages":[{"role":"user","content":"hi"}]}` | 200 | 上游收到原始 `Authorization: Bearer client-original-key`，未被替换 |
 
 ### 3.4 上游错误处理
 
@@ -49,10 +49,10 @@
 
 | 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期响应 |
 |---|---|---|---|---|---|---|---|
-| TC-P005 | 上游返回 500 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | 500 | 错误状态码透传，响应体为上游错误内容 |
-| TC-P006 | 上游不可达（连接拒绝） | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | 502 | 网关错误响应 |
+| TC-P-upstream-error-500 | 上游返回 500 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | 500 | 错误状态码透传，响应体为上游错误内容 |
+| TC-P-upstream-unreachable | 上游不可达（连接拒绝） | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | 502 | 网关错误响应 |
 
-> TC-P006 前置：upstream `base_url: "https://down.example.com"`，mock 返回 `ECONNREFUSED`。
+> TC-P-upstream-unreachable 前置：upstream `base_url: "https://down.example.com"`，mock 返回 `ECONNREFUSED`。
 
 ### 3.5 SSE 流式转发
 
@@ -60,7 +60,7 @@
 
 | 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期响应 |
 |---|---|---|---|---|---|---|---|
-| TC-P007 | 转发 SSE 流 | POST | `/gateway/:prefix/v1/chat/completions` | `Accept: text/event-stream` | `{"model":"gpt-4","stream":true}` | 200 | 响应体包含 `data:` 行和 `[DONE]` 标记 |
+| TC-P-sse-stream-forward | 转发 SSE 流 | POST | `/gateway/:prefix/v1/chat/completions` | `Accept: text/event-stream` | `{"model":"gpt-4","stream":true}` | 200 | 响应体包含 `data:` 行和 `[DONE]` 标记 |
 
 > Mock 上游返回 `Content-Type: text/event-stream`，SSE 数据：
 > ```
@@ -75,11 +75,11 @@
 
 | 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期写入 |
 |---|---|---|---|---|---|---|
-| TC-P008 | 成功请求写入日志 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4","messages":[{"role":"user","content":"log test"}]}` | ClickHouse 1 条记录，`status_code=200`，含 `instance_id`、`method`、`upstream_name` |
-| TC-P009 | 上游错误写入日志 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | ClickHouse 1 条记录，`status_code=500` |
-| TC-P010 | 连接失败写入日志含错误信息 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | ClickHouse 1 条记录，`status_code=502`，`error_msg` 非空 |
+| TC-P-log-success | 成功请求写入日志 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4","messages":[{"role":"user","content":"log test"}]}` | ClickHouse 1 条记录，`status_code=200`，含 `instance_id`、`method`、`upstream_name` |
+| TC-P-log-upstream-error | 上游错误写入日志 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | ClickHouse 1 条记录，`status_code=500` |
+| TC-P-log-connection-error | 连接失败写入日志含错误信息 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | ClickHouse 1 条记录，`status_code=502`，`error_msg` 非空 |
 
-> TC-P009 前置：mock 上游返回 500。TC-P010 前置：upstream `base_url: "https://down.example.com"`，mock 返回 `ECONNREFUSED`。
+> TC-P-log-upstream-error 前置：mock 上游返回 500。TC-P-log-connection-error 前置：upstream `base_url: "https://down.example.com"`，mock 返回 `ECONNREFUSED`。
 
 ### 3.7 并发请求
 
@@ -87,16 +87,16 @@
 
 | 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期结果 |
 |---|---|---|---|---|---|---|
-| TC-P011 | 同一实例 3 个并发请求 | POST | `/gateway/:prefix/v1/chat/completions` | `Authorization: Bearer client-key-1`<br>`Authorization: Bearer client-key-2`<br>`Authorization: Bearer client-key-3` | `{"model":"gpt-4","messages":[{"role":"user","content":"request 1"}]}`<br>`{"model":"gpt-4","messages":[{"role":"user","content":"request 2"}]}`<br>`{"model":"gpt-4","messages":[{"role":"user","content":"request 3"}]}` | 全部返回 200，ClickHouse 有 3 条独立日志 |
+| TC-P-concurrent-requests | 同一实例 3 个并发请求 | POST | `/gateway/:prefix/v1/chat/completions` | `Authorization: Bearer client-key-1`<br>`Authorization: Bearer client-key-2`<br>`Authorization: Bearer client-key-3` | `{"model":"gpt-4","messages":[{"role":"user","content":"request 1"}]}`<br>`{"model":"gpt-4","messages":[{"role":"user","content":"request 2"}]}`<br>`{"model":"gpt-4","messages":[{"role":"user","content":"request 3"}]}` | 全部返回 200，ClickHouse 有 3 条独立日志 |
 
 ## 4. 边界与异常
 
 | 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期行为 |
 |---|---|---|---|---|---|---|---|
-| TC-P-E01 | JSON 嵌套结构原文转发 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4","messages":[{"role":"user","content":"hello"}],"metadata":{"nested":{"level":3}}}` | 200 | 上游收到的 body 与客户端发送完全一致（含嵌套结构） |
-| TC-P-E02 | 超时处理 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | 504 | 日志中 `error_msg` 记录超时信息 |
+| TC-P-body-nested-forward | JSON 嵌套结构原文转发 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4","messages":[{"role":"user","content":"hello"}],"metadata":{"nested":{"level":3}}}` | 200 | 上游收到的 body 与客户端发送完全一致（含嵌套结构） |
+| TC-P-timeout | 超时处理 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | 504 | 日志中 `error_msg` 记录超时信息 |
 
-> TC-P-E02 前置：mock 上游响应时间超过配置的超时阈值。
+> TC-P-timeout 前置：mock 上游响应时间超过配置的超时阈值。
 
 ## 5. 验收标准
 

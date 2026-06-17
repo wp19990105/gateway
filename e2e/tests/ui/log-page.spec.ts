@@ -77,7 +77,7 @@ test.describe("Log Page UI", () => {
     });
   }
 
-  test("[E2E-LOG-001] page renders with filter controls", async ({ page }) => {
+  test("[E2E-LOG-page-load-controls] page renders with filter controls", async ({ page }) => {
     await page.goto("/logs");
     await page.waitForSelector(".ant-table");
     // Verify key filter controls exist
@@ -86,7 +86,7 @@ test.describe("Log Page UI", () => {
     await expect(page.getByRole("button", { name: "刷 新" })).toBeVisible();
   });
 
-  test("[E2E-LOG-002] log table shows entries after proxy requests", async ({ page }) => {
+  test("[E2E-LOG-table-display] log table shows entries after proxy requests", async ({ page }) => {
     await seedLogData();
     await page.goto("/logs");
     await page.waitForSelector(".ant-table");
@@ -95,7 +95,7 @@ test.describe("Log Page UI", () => {
     expect(rowCount).toBeGreaterThanOrEqual(1);
   });
 
-  test("[E2E-LOG-003] status code filter is present and selectable", async ({ page }) => {
+  test("[E2E-LOG-filter-status-code] status code filter is present and selectable", async ({ page }) => {
     await page.goto("/logs");
     await page.waitForSelector(".ant-table");
 
@@ -108,7 +108,7 @@ test.describe("Log Page UI", () => {
     await expect(page.locator(".ant-select-item-option").filter({ hasText: "502" })).toBeVisible();
   });
 
-  test("[E2E-LOG-004] instance dropdown is populated", async ({ page }) => {
+  test("[E2E-LOG-filter-instance-dropdown] instance dropdown is populated", async ({ page }) => {
     await seedInstanceForDropdown();
     await page.goto("/logs");
     await page.waitForSelector(".ant-table");

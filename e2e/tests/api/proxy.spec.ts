@@ -25,7 +25,7 @@ test.describe("Proxy Gateway", () => {
     await resetMockRules();
   });
 
-  test("[TC-P001,E2E-PROXY-001] non-existent instance returns 502", async ({ request }) => {
+  test("[TC-P-route-not-found,E2E-PROXY-route-not-found] non-existent instance returns 502", async ({ request }) => {
     const res = await request.post("/gateway/nonexistent-0000/chat/completions", {
       data: { model: "gpt-4", messages: [{ role: "user", content: "hi" }] },
     });
@@ -34,7 +34,7 @@ test.describe("Proxy Gateway", () => {
     expect(body.detail).toContain("not found");
   });
 
-  test("[TC-P002,E2E-PROXY-002] auth_mode=fixed replaces Authorization header with upstream key", async () => {
+  test("[TC-P-auth-fixed-openai,E2E-PROXY-auth-fixed] auth_mode=fixed replaces Authorization header with upstream key", async () => {
     // Use raw fetch for auth_mode test to verify headers on mock-upstream side
     const instance = await setupProxyTest(
       { post: async (url: string, opts?: any) => {
@@ -74,7 +74,7 @@ test.describe("Proxy Gateway", () => {
     expect(forwardedAuth).not.toContain("client-should-be-replaced");
   });
 
-  test("[TC-P004,E2E-PROXY-003] auth_mode=passthrough forwards client Authorization header", async () => {
+  test("[TC-P-auth-passthrough,E2E-PROXY-auth-passthrough] auth_mode=passthrough forwards client Authorization header", async () => {
     // Create setup via admin API
     const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
       method: "POST",
@@ -111,7 +111,7 @@ test.describe("Proxy Gateway", () => {
     expect(forwardedAuth).toContain("client-key-98765");
   });
 
-  test("[TC-P005,E2E-PROXY-004] upstream error status code is propagated", async () => {
+  test("[TC-P-upstream-error-500,E2E-PROXY-upstream-error] upstream error status code is propagated", async () => {
     // Configure mock to return 500 for /error-path
     await fetch(`${MOCK_UPSTREAM}/api/config/rules`, {
       method: "POST",
@@ -152,7 +152,7 @@ test.describe("Proxy Gateway", () => {
     expect(body.error).toBe("internal");
   });
 
-  test("[TC-P007,E2E-PROXY-006] SSE streaming response is forwarded correctly", async () => {
+  test("[TC-P-sse-stream-forward,E2E-PROXY-sse-stream] SSE streaming response is forwarded correctly", async () => {
     const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -188,7 +188,7 @@ test.describe("Proxy Gateway", () => {
     expect(lines.length).toBeGreaterThanOrEqual(3);
   });
 
-  test("[TC-P008,E2E-PROXY-009] gateway logs request to ClickHouse after proxy call", async () => {
+  test("[TC-P-log-success,E2E-PROXY-clickhouse-log] gateway logs request to ClickHouse after proxy call", async () => {
     const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -234,7 +234,7 @@ test.describe("Proxy Gateway", () => {
     expect(logEntry.upstream_name).toBe(upstream.name);
   });
 
-  test("[TC-P-E01,E2E-PROXY-007] POST body is forwarded to upstream", async () => {
+  test("[TC-P-body-nested-forward,E2E-PROXY-body-forward] POST body is forwarded to upstream", async () => {
     const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -263,7 +263,7 @@ test.describe("Proxy Gateway", () => {
     expect(reqs[0].body).toContain("payload-123");
   });
 
-  test("[E2E-PROXY-008] GET request works through proxy", async () => {
+  test("[E2E-PROXY-get-request] GET request works through proxy", async () => {
     const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -286,7 +286,7 @@ test.describe("Proxy Gateway", () => {
     expect(body.object).toBe("chat.completion");
   });
 
-  test("[TC-P006,E2E-PROXY-005] upstream connection error returns 502", async () => {
+  test("[TC-P-upstream-unreachable,E2E-PROXY-upstream-unreachable] upstream connection error returns 502", async () => {
     // Create upstream pointing to non-existent service
     const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
       method: "POST",

@@ -1,6 +1,6 @@
 ---
 name: test-specs
-description: 编写或修改测试方案文档。遵循项目 docs/docs-guide.md 目录的模块结构和要求，创建或编辑 test-specs 中的测试方案。
+description: 编写或修改测试方案文档。当用户需要编写测试用例、E2E 场景、或将 feature 测试方案合回子系统时自动加载。
 ---
 
 # 测试方案文档管理
@@ -101,24 +101,11 @@ description: 编写或修改测试方案文档。遵循项目 docs/docs-guide.md
 
 #### 4.2.1 测试用例编号规范
 
-所有测试用例采用统一的编号体系，用于在测试代码中建立可追溯性：
+所有测试用例采用描述性标签作为唯一标识，新增、插入、删除用例时不会影响其他用例。编号格式详见对应模板：
+- API 测试用例：`TC-<子系统前缀>-<描述性slug>`，格式及子系统前缀定义见 `templates/api-test-case.md`
+- E2E 场景：`E2E-<领域>-<描述性slug>`，格式及领域名定义见 `templates/e2e-scenario.md`
 
-**API 测试用例（TC-*）**：
-- 格式：`TC-<子系统前缀><序号>`，正常用例从 001 起，异常/边界用例用 `-E01` 后缀
-- 子系统前缀：`U`=Upstream, `I`=Instance, `P`=Proxy, `L`=Log
-- 示例：`TC-U001`（上游创建正常路径）、`TC-U-E01`（上游创建异常路径）
-- 在 markdown 表格的"编号"列中记录
-
-**E2E 场景（E2E-*）**：
-- 格式：`E2E-<领域>-<NNN>`，NNN 为三位序号
-- 领域名：`UPSTREAM`、`INST`、`PROXY`、`LOG`、`FLOW` 等
-- 示例：`E2E-UPSTREAM-001`、`E2E-PROXY-002`
-- 放在 markdown 三级标题（`### 3.x`）末尾，用方括号包裹
-
-**与测试代码的追溯**：
-- 测试代码中在 `it()` / `test()` 名称开头使用相同编号作为标签：`[TC-U001]`
-- `tools/check-test-coverage.mjs` 脚本扫描 spec 文档和测试代码，生成覆盖率报告
-- 模块映射配置在 `docs/test-specs/manifest.json` 中，新增模块时需同步更新
+测试代码中在 `it()` / `test()` 名称开头使用相同标签，`tools/check-test-coverage.mjs` 脚本扫描 spec 文档和测试代码生成覆盖率报告。模块映射配置在 `docs/test-specs/manifest.json` 中。
 
 #### 4.3 新建 E2E 测试场景
 

@@ -68,7 +68,7 @@ test.describe("Admin Logs API", () => {
     return instance;
   }
 
-  test("[TC-L001] GET /logs returns empty result when no requests", async ({
+  test("[TC-L-list-empty] GET /logs returns empty result when no requests", async ({
     request,
   }) => {
     const res = await request.get("/api/admin/logs", {
@@ -80,7 +80,7 @@ test.describe("Admin Logs API", () => {
     expect(body.items).toHaveLength(0);
   });
 
-  test("[TC-L002] GET /logs returns logged requests after proxy call", async () => {
+  test("[TC-L-list-default-pagination] GET /logs returns logged requests after proxy call", async () => {
     await createProxyAndMakeRequest(200, "/test-path");
 
     const body = await pollLogs("page=1&page_size=10");
@@ -90,7 +90,7 @@ test.describe("Admin Logs API", () => {
     expect(body.items[0].path).toContain("/test-path");
   });
 
-  test("[TC-L008] GET /logs filters by status_code", async () => {
+  test("[TC-L-filter-status-code] GET /logs filters by status_code", async () => {
     await createProxyAndMakeRequest(200, "/ok-path");
     await createProxyAndMakeRequest(500, "/error-path");
 
@@ -101,7 +101,7 @@ test.describe("Admin Logs API", () => {
     }
   });
 
-  test("[TC-L009] GET /logs filters by instance_id", async () => {
+  test("[TC-L-filter-instance-id] GET /logs filters by instance_id", async () => {
     // instance_id in ClickHouse logs is the pathPrefix (URL param), not the DB UUID
     const { pathPrefix } = await createProxyAndMakeRequest(200, "/instance-filter");
 
@@ -114,7 +114,7 @@ test.describe("Admin Logs API", () => {
     }
   });
 
-  test("[TC-L010] GET /logs filters by path_search", async () => {
+  test("[TC-L-filter-path-search] GET /logs filters by path_search", async () => {
     await createProxyAndMakeRequest(200, "/unique-search-path");
 
     const body = await pollLogs(
@@ -124,7 +124,7 @@ test.describe("Admin Logs API", () => {
     expect(body.items[0].path).toContain("unique-search-path");
   });
 
-  test("[TC-L003,TC-L004] GET /logs supports pagination", async () => {
+  test("[TC-L-list-custom-pagination,TC-L-list-page-two] GET /logs supports pagination", async () => {
     for (const p of ["/a", "/b", "/c"]) {
       await createProxyAndMakeRequest(200, p);
     }

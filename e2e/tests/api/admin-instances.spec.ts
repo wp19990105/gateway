@@ -16,13 +16,13 @@ test.describe("Admin Instances API", () => {
     return (await res.json()).id;
   }
 
-  test("[TC-I005] GET /instances returns empty list", async ({ request }) => {
+  test("[TC-I-list-empty] GET /instances returns empty list", async ({ request }) => {
     const res = await request.get("/api/admin/instances");
     expect(res.status()).toBe(200);
     expect(await res.json()).toEqual([]);
   });
 
-  test("[TC-I001] POST /instances creates an instance", async ({ request }) => {
+  test("[TC-I-create-fixed-mode] POST /instances creates an instance", async ({ request }) => {
     const upstreamId = await createTestUpstream(request);
     const payload = instancePayload(upstreamId);
     const res = await request.post("/api/admin/instances", {
@@ -37,7 +37,7 @@ test.describe("Admin Instances API", () => {
     expect(body.pathPrefix).toBeDefined();
   });
 
-  test("[TC-I006] GET /instances returns list with created instances", async ({
+  test("[TC-I-list-with-items] GET /instances returns list with created instances", async ({
     request,
   }) => {
     const upstreamId = await createTestUpstream(request);
@@ -51,7 +51,7 @@ test.describe("Admin Instances API", () => {
     expect(list[0].name).toBe("E2E Test Instance");
   });
 
-  test("[TC-I006] GET /instances/:id returns single instance", async ({ request }) => {
+  test("[TC-I-list-with-items] GET /instances/:id returns single instance", async ({ request }) => {
     const upstreamId = await createTestUpstream(request);
     const createRes = await request.post("/api/admin/instances", {
       data: instancePayload(upstreamId),
@@ -64,7 +64,7 @@ test.describe("Admin Instances API", () => {
     expect(body.upstreamId).toBe(upstreamId);
   });
 
-  test("[TC-I007] GET /instances/:id returns 404 for non-existent", async ({
+  test("[TC-I-get-not-found] GET /instances/:id returns 404 for non-existent", async ({
     request,
   }) => {
     const res = await request.get(
@@ -73,7 +73,7 @@ test.describe("Admin Instances API", () => {
     expect(res.status()).toBe(404);
   });
 
-  test("[TC-I008] PUT /instances/:id updates an instance", async ({ request }) => {
+  test("[TC-I-update-name] PUT /instances/:id updates an instance", async ({ request }) => {
     const upstreamId = await createTestUpstream(request);
     const createRes = await request.post("/api/admin/instances", {
       data: instancePayload(upstreamId),
@@ -88,7 +88,7 @@ test.describe("Admin Instances API", () => {
     expect(body.authMode).toBe("fixed");
   });
 
-  test("[TC-I009] PUT /instances/:id returns 404 for non-existent", async ({
+  test("[TC-I-update-not-found] PUT /instances/:id returns 404 for non-existent", async ({
     request,
   }) => {
     const res = await request.put(
@@ -98,7 +98,7 @@ test.describe("Admin Instances API", () => {
     expect(res.status()).toBe(404);
   });
 
-  test("[TC-I004] POST /instances validation error — missing upstream_id", async ({
+  test("[TC-I-create-missing-upstream-id] POST /instances validation error — missing upstream_id", async ({
     request,
   }) => {
     const res = await request.post("/api/admin/instances", {
@@ -107,7 +107,7 @@ test.describe("Admin Instances API", () => {
     expect(res.status()).toBe(400);
   });
 
-  test("[TC-I003] POST /instances validation error — invalid auth_mode", async ({
+  test("[TC-I-create-invalid-auth-mode] POST /instances validation error — invalid auth_mode", async ({
     request,
   }) => {
     const upstreamId = await createTestUpstream(request);
@@ -121,7 +121,7 @@ test.describe("Admin Instances API", () => {
     expect(res.status()).toBe(400);
   });
 
-  test("[TC-I010] DELETE /instances/:id returns 204 and removes instance", async ({
+  test("[TC-I-delete-by-id] DELETE /instances/:id returns 204 and removes instance", async ({
     request,
   }) => {
     const upstreamId = await createTestUpstream(request);

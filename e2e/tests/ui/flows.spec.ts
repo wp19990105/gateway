@@ -16,7 +16,7 @@ test.describe("End-to-end business flow", () => {
     await resetMockRules();
   });
 
-  test("[E2E-FLOW-001] full flow: create upstream → create instance → proxy request → view log", async ({
+  test("[E2E-FLOW-full-business-flow] full flow: create upstream → create instance → proxy request → view log", async ({
     page,
   }) => {
     // ============================

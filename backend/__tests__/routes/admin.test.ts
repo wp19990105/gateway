@@ -33,7 +33,7 @@ describe("Upstream CRUD", () => {
   };
 
   describe("POST /upstreams", () => {
-    it("[TC-U001] creates a new upstream and returns 201", async () => {
+    it("[TC-U-create-upstream] creates a new upstream and returns 201", async () => {
       const res = await app.inject({
         method: "POST",
         url: "/api/admin/upstreams",
@@ -49,7 +49,7 @@ describe("Upstream CRUD", () => {
       expect(body.id).toBeDefined();
     });
 
-    it("[TC-U002] rejects missing required fields", async () => {
+    it("[TC-U-create-empty-fields] rejects missing required fields", async () => {
       const res = await app.inject({
         method: "POST",
         url: "/api/admin/upstreams",
@@ -61,13 +61,13 @@ describe("Upstream CRUD", () => {
   });
 
   describe("GET /upstreams", () => {
-    it("[TC-U004] returns empty list when no upstreams exist", async () => {
+    it("[TC-U-list-empty] returns empty list when no upstreams exist", async () => {
       const res = await app.inject({ method: "GET", url: "/api/admin/upstreams" });
       expect(res.statusCode).toBe(200);
       expect(res.json()).toEqual([]);
     });
 
-    it("[TC-U005] returns all upstreams ordered by created_at desc", async () => {
+    it("[TC-U-list-all] returns all upstreams ordered by created_at desc", async () => {
       await app.inject({
         method: "POST",
         url: "/api/admin/upstreams",
@@ -89,7 +89,7 @@ describe("Upstream CRUD", () => {
   });
 
   describe("GET /upstreams/:id", () => {
-    it("[TC-U006] returns a single upstream", async () => {
+    it("[TC-U-get-by-id] returns a single upstream", async () => {
       const create = await app.inject({
         method: "POST",
         url: "/api/admin/upstreams",
@@ -106,7 +106,7 @@ describe("Upstream CRUD", () => {
       expect(res.json().name).toBe(validUpstream.name);
     });
 
-    it("[TC-U007] returns 404 for non-existent id", async () => {
+    it("[TC-U-get-not-found] returns 404 for non-existent id", async () => {
       const res = await app.inject({
         method: "GET",
         url: "/api/admin/upstreams/00000000-0000-0000-0000-000000000000",
@@ -117,7 +117,7 @@ describe("Upstream CRUD", () => {
   });
 
   describe("PUT /upstreams/:id", () => {
-    it("[TC-U008] updates an upstream", async () => {
+    it("[TC-U-update-name] updates an upstream", async () => {
       const create = await app.inject({
         method: "POST",
         url: "/api/admin/upstreams",
@@ -135,7 +135,7 @@ describe("Upstream CRUD", () => {
       expect(res.json().name).toBe("Updated Name");
     });
 
-    it("[TC-U009] returns 404 for non-existent id", async () => {
+    it("[TC-U-update-not-found] returns 404 for non-existent id", async () => {
       const res = await app.inject({
         method: "PUT",
         url: "/api/admin/upstreams/00000000-0000-0000-0000-000000000000",
@@ -146,7 +146,7 @@ describe("Upstream CRUD", () => {
   });
 
   describe("DELETE /upstreams/:id", () => {
-    it("[TC-U010] deletes an upstream", async () => {
+    it("[TC-U-delete-by-id] deletes an upstream", async () => {
       const create = await app.inject({
         method: "POST",
         url: "/api/admin/upstreams",
@@ -169,7 +169,7 @@ describe("Upstream CRUD", () => {
       expect(getRes.statusCode).toBe(404);
     });
 
-    it("[TC-U011] returns 404 for non-existent id", async () => {
+    it("[TC-U-delete-not-found] returns 404 for non-existent id", async () => {
       const res = await app.inject({
         method: "DELETE",
         url: "/api/admin/upstreams/00000000-0000-0000-0000-000000000000",
@@ -197,7 +197,7 @@ describe("Instance CRUD", () => {
   });
 
   describe("POST /instances", () => {
-    it("[TC-I001] creates an instance with valid data", async () => {
+    it("[TC-I-create-fixed-mode] creates an instance with valid data", async () => {
       const res = await app.inject({
         method: "POST",
         url: "/api/admin/instances",
@@ -215,7 +215,7 @@ describe("Instance CRUD", () => {
       expect(body.pathPrefix).toBeDefined();
     });
 
-    it("[TC-I003] rejects invalid auth_mode", async () => {
+    it("[TC-I-create-invalid-auth-mode] rejects invalid auth_mode", async () => {
       const res = await app.inject({
         method: "POST",
         url: "/api/admin/instances",
@@ -230,7 +230,7 @@ describe("Instance CRUD", () => {
   });
 
   describe("GET /instances", () => {
-    it("[TC-I005,TC-I006] returns instances with created_at ordering", async () => {
+    it("[TC-I-list-empty,TC-I-list-with-items] returns instances with created_at ordering", async () => {
       await app.inject({
         method: "POST",
         url: "/api/admin/instances",
@@ -249,7 +249,7 @@ describe("Instance CRUD", () => {
   });
 
   describe("GET /instances/:id", () => {
-    it("[TC-I007] returns 404 for non-existent id", async () => {
+    it("[TC-I-get-not-found] returns 404 for non-existent id", async () => {
       const res = await app.inject({
         method: "GET",
         url: "/api/admin/instances/00000000-0000-0000-0000-000000000000",
@@ -259,7 +259,7 @@ describe("Instance CRUD", () => {
   });
 
   describe("PUT /instances/:id", () => {
-    it("[TC-I008] updates an instance", async () => {
+    it("[TC-I-update-name] updates an instance", async () => {
       const create = await app.inject({
         method: "POST",
         url: "/api/admin/instances",
@@ -282,7 +282,7 @@ describe("Instance CRUD", () => {
   });
 
   describe("DELETE /instances/:id", () => {
-    it("[TC-I010] deletes an instance", async () => {
+    it("[TC-I-delete-by-id] deletes an instance", async () => {
       const create = await app.inject({
         method: "POST",
         url: "/api/admin/instances",
@@ -346,7 +346,7 @@ async function insertManyLogs(logs: LogData[]) {
 
 describe("GET /logs", () => {
   describe("basic queries", () => {
-    it("[TC-L001] returns empty results when no logs exist", async () => {
+    it("[TC-L-list-empty] returns empty results when no logs exist", async () => {
       const res = await app.inject({
         method: "GET",
         url: "/api/admin/logs",
@@ -360,7 +360,7 @@ describe("GET /logs", () => {
       expect(body.page_size).toBe(20);
     });
 
-    it("[TC-L002] returns paginated results with default page and page_size", async () => {
+    it("[TC-L-list-default-pagination] returns paginated results with default page and page_size", async () => {
       await insertManyLogs([
         makeLog({ instance_id: "inst-001", status_code: 200 }),
         makeLog({ instance_id: "inst-002", status_code: 201 }),
@@ -381,7 +381,7 @@ describe("GET /logs", () => {
       expect(body.items[1].instance_id).toBe("inst-001");
     });
 
-    it("[TC-L003] returns correct page when using custom page and page_size", async () => {
+    it("[TC-L-list-custom-pagination] returns correct page when using custom page and page_size", async () => {
       const logs: LogData[] = [];
       for (let i = 0; i < 5; i++) {
         logs.push(makeLog({ instance_id: `inst-${i}`, timestampOffsetMs: i * 1000 }));
@@ -402,7 +402,7 @@ describe("GET /logs", () => {
       expect(body.page_size).toBe(2);
     });
 
-    it("[TC-L004] returns second page with correct items", async () => {
+    it("[TC-L-list-page-two] returns second page with correct items", async () => {
       const logs: LogData[] = [];
       for (let i = 0; i < 5; i++) {
         logs.push(makeLog({ instance_id: `inst-${i}`, timestampOffsetMs: i * 1000 }));
@@ -425,7 +425,7 @@ describe("GET /logs", () => {
   });
 
   describe("filtering", () => {
-    it("[TC-L005] filters by start_time", async () => {
+    it("[TC-L-filter-start-time] filters by start_time", async () => {
       const now = Date.now();
       await insertManyLogs([
         makeLog({ timestamp: new Date(now - 2 * 3600_000), instance_id: "old" }),
@@ -445,7 +445,7 @@ describe("GET /logs", () => {
       expect(body.items[0].instance_id).toBe("recent");
     });
 
-    it("[TC-L006] filters by end_time", async () => {
+    it("[TC-L-filter-end-time] filters by end_time", async () => {
       const now = Date.now();
       await insertManyLogs([
         makeLog({ timestamp: new Date(now - 2 * 3600_000), instance_id: "old" }),
@@ -465,7 +465,7 @@ describe("GET /logs", () => {
       expect(body.items[0].instance_id).toBe("old");
     });
 
-    it("[TC-L007] filters by start_time and end_time together", async () => {
+    it("[TC-L-filter-time-range] filters by start_time and end_time together", async () => {
       const now = Date.now();
       await insertManyLogs([
         makeLog({ timestamp: new Date(now - 3 * 3600_000), instance_id: "oldest" }),
@@ -487,7 +487,7 @@ describe("GET /logs", () => {
       expect(body.items[0].instance_id).toBe("middle");
     });
 
-    it("[TC-L008] filters by status_code", async () => {
+    it("[TC-L-filter-status-code] filters by status_code", async () => {
       await insertManyLogs([
         makeLog({ instance_id: "ok-1", status_code: 200 }),
         makeLog({ instance_id: "ok-2", status_code: 200 }),
@@ -507,7 +507,7 @@ describe("GET /logs", () => {
       expect(body.items[0].status_code).toBe(500);
     });
 
-    it("[TC-L009] filters by instance_id", async () => {
+    it("[TC-L-filter-instance-id] filters by instance_id", async () => {
       await insertManyLogs([
         makeLog({ instance_id: "target-instance" }),
         makeLog({ instance_id: "other-instance" }),
@@ -526,7 +526,7 @@ describe("GET /logs", () => {
       expect(body.items[0].instance_id).toBe("target-instance");
     });
 
-    it("[TC-L010] filters by path_search", async () => {
+    it("[TC-L-filter-path-search] filters by path_search", async () => {
       await insertManyLogs([
         makeLog({ path: "/v1/chat/completions" }),
         makeLog({ path: "/v1/chat/completions" }),
@@ -545,7 +545,7 @@ describe("GET /logs", () => {
       expect(body.items[0].path).toBe("/v1/embeddings");
     });
 
-    it("[TC-L011] combines multiple filters", async () => {
+    it("[TC-L-filter-combined] combines multiple filters", async () => {
       await insertManyLogs([
         makeLog({ instance_id: "inst-a", status_code: 200, path: "/v1/chat" }),
         makeLog({ instance_id: "inst-a", status_code: 500, path: "/v1/chat" }),
@@ -566,7 +566,7 @@ describe("GET /logs", () => {
       expect(body.items[0].status_code).toBe(500);
     });
 
-    it("[TC-L012] returns empty results when filters match nothing", async () => {
+    it("[TC-L-filter-no-match] returns empty results when filters match nothing", async () => {
       await insertManyLogs([
         makeLog({ instance_id: "inst-1", status_code: 200 }),
       ]);
@@ -585,7 +585,7 @@ describe("GET /logs", () => {
   });
 
   describe("response fields", () => {
-    it("[TC-L013,TC-L014] returns lightweight fields in list response", async () => {
+    it("[TC-L-response-lightweight-fields,TC-L-response-no-large-fields] returns lightweight fields in list response", async () => {
       await insertLog(makeLog({ instance_id: "inst-full" }));
 
       const res = await app.inject({

@@ -37,14 +37,14 @@ test.describe("Instance Page UI", () => {
     await resetMockRules();
   });
 
-  test("[E2E-INST-001] page renders with table and create button", async ({ page }) => {
+  test("[E2E-INST-page-load] page renders with table and create button", async ({ page }) => {
     await page.goto("/instances");
     await page.waitForSelector(".ant-table");
     await expect(page.getByText("网关实例").first()).toBeVisible();
     await expect(page.getByRole("button", { name: "创建网关实例" })).toBeVisible();
   });
 
-  test("[E2E-INST-002] create instance with upstream selection", async ({ page }) => {
+  test("[E2E-INST-create-instance] create instance with upstream selection", async ({ page }) => {
     await seedUpstream();
     await page.goto("/instances");
     await page.waitForSelector(".ant-table");
@@ -77,7 +77,7 @@ test.describe("Instance Page UI", () => {
     await expect(page.getByText("UI Test Instance")).toBeVisible({ timeout: 5000 });
   });
 
-  test("[E2E-INST-003] copy path button is visible and clickable", async ({ page }) => {
+  test("[E2E-INST-copy-baseurl] copy path button is visible and clickable", async ({ page }) => {
     const upstreamId = await seedUpstream();
     await seedInstance(upstreamId, "Copy Test Instance");
     await page.goto("/instances");
@@ -93,7 +93,7 @@ test.describe("Instance Page UI", () => {
     await expect(page.locator(".ant-message-notice")).toBeVisible({ timeout: 5000 });
   });
 
-  test("[E2E-INST-004] edit instance via modal form", async ({ page }) => {
+  test("[E2E-INST-edit-instance] edit instance via modal form", async ({ page }) => {
     const upstreamId = await seedUpstream();
     await seedInstance(upstreamId, "Edit Instance");
     await page.goto("/instances");
@@ -116,7 +116,7 @@ test.describe("Instance Page UI", () => {
     await expect(page.getByText("Edited Instance")).toBeVisible({ timeout: 5000 });
   });
 
-  test("[E2E-INST-005] delete instance with popconfirm", async ({ page }) => {
+  test("[E2E-INST-delete-instance] delete instance with popconfirm", async ({ page }) => {
     const upstreamId = await seedUpstream();
     await seedInstance(upstreamId, "Delete Instance");
     await page.goto("/instances");
