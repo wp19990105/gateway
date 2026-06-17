@@ -1,7 +1,6 @@
 ---
 name: tech-specs
 description: 编写或修改技术方案文档。遵循项目 docs/docs-guide.md 目录的模块结构和要求，创建或编辑技术设计文档。
-disable-model-invocation: true
 ---
 
 # 技术方案文档管理

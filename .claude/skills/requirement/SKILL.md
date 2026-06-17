@@ -1,7 +1,6 @@
 ---
 name: requirement
 description: 编写或修改需求文档。遵循项目 docs/docs-guide.md 目录的模块结构和要求，创建或编辑需求方案文档。
-disable-model-invocation: true
 ---
 
 # 需求文档管理

@@ -1,7 +1,6 @@
 ---
 name: adr
 description: 编写技术决策记录（ADR）。当用户说 "写个ADR" 或 "记录这个技术决策" 时手动触发。
-disable-model-invocation: true
 ---
 
 # ADR 编写

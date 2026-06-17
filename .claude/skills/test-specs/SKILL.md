@@ -1,7 +1,6 @@
 ---
 name: test-specs
 description: 编写或修改测试方案文档。遵循项目 docs/docs-guide.md 目录的模块结构和要求，创建或编辑 test-specs 中的测试方案。
-disable-model-invocation: true
 ---
 
 # 测试方案文档管理

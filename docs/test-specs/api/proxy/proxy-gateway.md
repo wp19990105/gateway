@@ -12,7 +12,7 @@
 
 ## 2. 测试环境
 
-- 测试数据库（PostgreSQL），每次测试后清理相关表
+- 测试数据库（PostgreSQL），每次测试后清理 `upstream_llm`、`gateway_instance` 表
 - 测试 ClickHouse，每次测试后清理 `request_log`
 - 使用 nock mock 上游 LLM 服务响应
 
@@ -20,56 +20,83 @@
 
 ### 3.1 路由匹配
 
-| 编号 | 场景 | 方法 | 路径 | 预期状态码 | 预期响应 |
-|---|---|---|---|---|---|
-| TC-P001 | 访问不存在的实例 | POST | /gateway/nonexistent/v1/chat/completions | 502 | `{"detail":"Instance not found"}` |
+| 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期响应 |
+|---|---|---|---|---|---|---|---|
+| TC-P001 | 访问不存在的实例 | POST | `/gateway/nonexistent/v1/chat/completions` | — | `{"model":"gpt-4"}` | 502 | `{"detail":"Instance not found"}` |
 
 ### 3.2 认证模式 — fixed（网关代持 Key）
 
-| 编号 | 场景 | 方法 | 路径 | 条件 | 预期状态码 | 预期响应 |
-|---|---|---|---|---|---|---|
-| TC-P002 | OpenAI 协议，fixed 模式替换 Authorization 头 | POST | /gateway/:prefix/v1/chat/completions | 客户端带 `Authorization: Bearer client-key`，上游 API key 为 `sk-upstream-key` | 200 | mock 上游收到 `Authorization: Bearer sk-upstream-key`，客户端原始 key 被替换 |
-| TC-P003 | Anthropic 协议，fixed 模式设置 x-api-key 头 | POST | /gateway/:prefix/v1/messages | 客户端带 `x-api-key: client-key`，上游 API key 为 `sk-ant-upstream-key` | 200 | mock 上游收到 `x-api-key: sk-ant-upstream-key` |
+> 前置：创建 upstream（`protocol: "openai"`, `base_url: "https://api.openai.com"`, `api_key: "sk-upstream-key"`）和 instance（`auth_mode: "fixed"`）。路径中 `:prefix` 为创建 instance 后自动生成的 `pathPrefix`。
+
+| 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期响应 |
+|---|---|---|---|---|---|---|---|
+| TC-P002 | OpenAI 协议，fixed 模式替换 Authorization 头 | POST | `/gateway/:prefix/v1/chat/completions` | `Authorization: Bearer client-key-should-be-replaced` | `{"model":"gpt-4","messages":[{"role":"user","content":"hi"}]}` | 200 | 上游收到 `Authorization: Bearer sk-upstream-key`，客户端 key 已被替换 |
+| TC-P003 | Anthropic 协议，fixed 模式设置 x-api-key 头 | POST | `/gateway/:prefix/v1/messages` | `x-api-key: client-key-should-be-replaced` | `{"model":"claude-3","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}` | 200 | 上游收到 `x-api-key: sk-ant-upstream-key` |
+
+> TC-P003 前置：upstream `protocol: "anthropic"`, `base_url: "https://api.anthropic.com"`, `api_key: "sk-ant-upstream-key"`。
 
 ### 3.3 认证模式 — passthrough（透传客户端 Key）
 
-| 编号 | 场景 | 方法 | 路径 | 条件 | 预期状态码 | 预期响应 |
-|---|---|---|---|---|---|---|
-| TC-P004 | Anthropic 协议，透传 Authorization 头 | POST | /gateway/:prefix/v1/messages | 客户端带 `Authorization: Bearer client-original-key` | 200 | mock 上游收到原始 `Authorization: Bearer client-original-key`，未被替换 |
+> 前置：创建 upstream（`protocol: "anthropic"`, `base_url: "https://api.anthropic.com"`, `api_key: "sk-upstream-key"`）和 instance（`auth_mode: "passthrough"`）。
+
+| 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期响应 |
+|---|---|---|---|---|---|---|---|
+| TC-P004 | Anthropic 协议，透传 Authorization 头 | POST | `/gateway/:prefix/v1/messages` | `Authorization: Bearer client-original-key` | `{"model":"claude-3","messages":[{"role":"user","content":"hi"}]}` | 200 | 上游收到原始 `Authorization: Bearer client-original-key`，未被替换 |
 
 ### 3.4 上游错误处理
 
-| 编号 | 场景 | 方法 | 路径 | 条件 | 预期状态码 | 预期响应 |
-|---|---|---|---|---|---|---|
-| TC-P005 | 上游返回 500 | POST | /gateway/:prefix/v1/chat/completions | mock 上游响应 500 | 500 | 错误状态码透传 |
-| TC-P006 | 上游不可达（连接拒绝） | POST | /gateway/:prefix/v1/chat/completions | mock 上游返回 ECONNREFUSED | 502 | 网关错误响应 |
+> 前置：创建 upstream（`protocol: "openai"`, `base_url` 依场景，`api_key: "sk-test"`）和 instance（`auth_mode: "passthrough"`）。
+
+| 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期响应 |
+|---|---|---|---|---|---|---|---|
+| TC-P005 | 上游返回 500 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | 500 | 错误状态码透传，响应体为上游错误内容 |
+| TC-P006 | 上游不可达（连接拒绝） | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | 502 | 网关错误响应 |
+
+> TC-P006 前置：upstream `base_url: "https://down.example.com"`，mock 返回 `ECONNREFUSED`。
 
 ### 3.5 SSE 流式转发
 
-| 编号 | 场景 | 方法 | 路径 | 条件 | 预期状态码 | 预期响应 |
-|---|---|---|---|---|---|---|
-| TC-P007 | 转发 SSE 流 | POST | /gateway/:prefix/v1/chat/completions | mock 上游返回 `text/event-stream`，含多条 data 和 `[DONE]` | 200 | 响应体包含 `data:` 行和 `[DONE]` 标记 |
+> 前置：创建 upstream（`protocol: "openai"`, `base_url: "https://api.openai.com"`, `api_key: "sk-test"`）和 instance（`auth_mode: "passthrough"`）。
+
+| 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期响应 |
+|---|---|---|---|---|---|---|---|
+| TC-P007 | 转发 SSE 流 | POST | `/gateway/:prefix/v1/chat/completions` | `Accept: text/event-stream` | `{"model":"gpt-4","stream":true}` | 200 | 响应体包含 `data:` 行和 `[DONE]` 标记 |
+
+> Mock 上游返回 `Content-Type: text/event-stream`，SSE 数据：
+> ```
+> data: {"choices":[{"delta":{"content":"Hello"}}]}
+> data: {"choices":[{"delta":{"content":" World"}}]}
+> data: [DONE]
+> ```
 
 ### 3.6 ClickHouse 日志记录
 
-| 编号 | 场景 | 方法 | 路径 | 条件 | 预期写入 |
-|---|---|---|---|---|---|
-| TC-P008 | 成功请求写入日志 | POST | /gateway/:prefix/v1/chat/completions | 上游返回 200 | ClickHouse 有 1 条记录，`status_code=200`，含 `instance_id`、`method`、`upstream_name` |
-| TC-P009 | 上游错误写入日志 | POST | /gateway/:prefix/v1/chat/completions | 上游返回 500 | ClickHouse 有 1 条记录，`status_code=500` |
-| TC-P010 | 连接失败写入日志含错误信息 | POST | /gateway/:prefix/v1/chat/completions | 上游不可达 | ClickHouse 有 1 条记录，`status_code=502`，`error_msg` 非空 |
+> 前置：创建 upstream（`protocol: "openai"`, `api_key: "sk-log-test"`）和 instance（`auth_mode: "passthrough"`）。
+
+| 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期写入 |
+|---|---|---|---|---|---|---|
+| TC-P008 | 成功请求写入日志 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4","messages":[{"role":"user","content":"log test"}]}` | ClickHouse 1 条记录，`status_code=200`，含 `instance_id`、`method`、`upstream_name` |
+| TC-P009 | 上游错误写入日志 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | ClickHouse 1 条记录，`status_code=500` |
+| TC-P010 | 连接失败写入日志含错误信息 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | ClickHouse 1 条记录，`status_code=502`，`error_msg` 非空 |
+
+> TC-P009 前置：mock 上游返回 500。TC-P010 前置：upstream `base_url: "https://down.example.com"`，mock 返回 `ECONNREFUSED`。
 
 ### 3.7 并发请求
 
-| 编号 | 场景 | 方法 | 路径 | 条件 | 预期结果 |
-|---|---|---|---|---|---|
-| TC-P011 | 同一实例 3 个并发请求 | POST | /gateway/:prefix/v1/chat/completions | 同时发送 3 个请求 | 全部返回 200，ClickHouse 有 3 条独立日志 |
+> 前置：创建 upstream（`protocol: "openai"`, `base_url: "https://api.openai.com"`, `api_key: "sk-concurrent"`）和 instance（`auth_mode: "fixed"`）。
+
+| 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期结果 |
+|---|---|---|---|---|---|---|
+| TC-P011 | 同一实例 3 个并发请求 | POST | `/gateway/:prefix/v1/chat/completions` | `Authorization: Bearer client-key-1`<br>`Authorization: Bearer client-key-2`<br>`Authorization: Bearer client-key-3` | `{"model":"gpt-4","messages":[{"role":"user","content":"request 1"}]}`<br>`{"model":"gpt-4","messages":[{"role":"user","content":"request 2"}]}`<br>`{"model":"gpt-4","messages":[{"role":"user","content":"request 3"}]}` | 全部返回 200，ClickHouse 有 3 条独立日志 |
 
 ## 4. 边界与异常
 
-| 编号 | 场景 | 条件 | 预期行为 |
-|---|---|---|---|
-| TC-P-E01 | 请求体为 JSON 嵌套结构 | 发送含多层嵌套 JSON 的请求体 | 原文转发不解析，上游收到的 body 与客户端发送一致 |
-| TC-P-E02 | 超时处理 | 上游响应时间超过配置的超时阈值 | 返回 504，日志中 `error_msg` 记录超时 |
+| 编号 | 场景 | 方法 | 路径 | 请求头 | 请求体 | 预期状态码 | 预期行为 |
+|---|---|---|---|---|---|---|---|
+| TC-P-E01 | JSON 嵌套结构原文转发 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4","messages":[{"role":"user","content":"hello"}],"metadata":{"nested":{"level":3}}}` | 200 | 上游收到的 body 与客户端发送完全一致（含嵌套结构） |
+| TC-P-E02 | 超时处理 | POST | `/gateway/:prefix/v1/chat/completions` | — | `{"model":"gpt-4"}` | 504 | 日志中 `error_msg` 记录超时信息 |
+
+> TC-P-E02 前置：mock 上游响应时间超过配置的超时阈值。
 
 ## 5. 验收标准
 
