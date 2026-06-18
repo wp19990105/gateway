@@ -9,126 +9,53 @@ test.describe("Admin Upstreams API", () => {
     await resetMockRules();
   });
 
-  test("[TC-U-list-empty] GET /upstreams returns empty list", async ({ request }) => {
-    const res = await request.get("/api/admin/upstreams");
-    expect(res.status()).toBe(200);
-    expect(await res.json()).toEqual([]);
-  });
-
-  test("[TC-U-create-upstream] POST /upstreams creates an upstream", async ({ request }) => {
+  test("[TC-U-create-upstream] create and read back upstream via HTTP", async ({ request }) => {
+    // Create
     const payload = upstreamPayload();
-    const res = await request.post("/api/admin/upstreams", {
-      data: payload,
-    });
-    expect(res.status()).toBe(201);
-    const body = await res.json();
-    expect(body.id).toBeDefined();
-    expect(body.name).toBe(payload.name);
-    expect(body.protocol).toBe(payload.protocol);
-    expect(body.baseUrl).toBe(payload.base_url);
-    expect(body.apiKey).toBe("******");
-    expect(body.createdAt).toBeDefined();
-  });
+    const createRes = await request.post("/api/admin/upstreams", { data: payload });
+    expect(createRes.status()).toBe(201);
+    const created = await createRes.json();
+    expect(created.name).toBe(payload.name);
+    expect(created.apiKey).toBe("******");
 
-  test("[TC-U-list-all] GET /upstreams returns list with created upstreams", async ({
-    request,
-  }) => {
-    await request.post("/api/admin/upstreams", { data: upstreamPayload() });
-    const res = await request.get("/api/admin/upstreams");
-    expect(res.status()).toBe(200);
-    const list = await res.json();
+    // Get by id
+    const getRes = await request.get(`/api/admin/upstreams/${created.id}`);
+    expect(getRes.status()).toBe(200);
+    expect(await getRes.json()).toMatchObject({ id: created.id, name: payload.name });
+
+    // List
+    const listRes = await request.get("/api/admin/upstreams");
+    expect(listRes.status()).toBe(200);
+    const list = await listRes.json();
     expect(list).toHaveLength(1);
-    expect(list[0].name).toBe("E2E Test Upstream");
+    expect(list[0].id).toBe(created.id);
   });
 
-  test("[TC-U-get-by-id] GET /upstreams/:id returns single upstream", async ({ request }) => {
-    const createRes = await request.post("/api/admin/upstreams", {
-      data: upstreamPayload(),
-    });
+  test("[TC-U-update-name] update upstream via HTTP", async ({ request }) => {
+    const createRes = await request.post("/api/admin/upstreams", { data: upstreamPayload() });
     const created = await createRes.json();
-    const res = await request.get(`/api/admin/upstreams/${created.id}`);
-    expect(res.status()).toBe(200);
-    const body = await res.json();
-    expect(body.id).toBe(created.id);
-    expect(body.name).toBe(created.name);
-  });
 
-  test("[TC-U-get-not-found] GET /upstreams/:id returns 404 for non-existent", async ({
-    request,
-  }) => {
-    const res = await request.get(
-      "/api/admin/upstreams/00000000-0000-0000-0000-000000000000",
-    );
-    expect(res.status()).toBe(404);
-  });
-
-  test("[TC-U-update-name] PUT /upstreams/:id updates an upstream", async ({ request }) => {
-    const createRes = await request.post("/api/admin/upstreams", {
-      data: upstreamPayload(),
-    });
-    const created = await createRes.json();
     const res = await request.put(`/api/admin/upstreams/${created.id}`, {
       data: { name: "Updated Upstream" },
     });
     expect(res.status()).toBe(200);
-    const body = await res.json();
-    expect(body.name).toBe("Updated Upstream");
-    expect(body.protocol).toBe(created.protocol);
+    expect(await res.json()).toMatchObject({ id: created.id, name: "Updated Upstream" });
   });
 
-  test("[TC-U-update-not-found] PUT /upstreams/:id returns 404 for non-existent", async ({
-    request,
-  }) => {
-    const res = await request.put(
-      "/api/admin/upstreams/00000000-0000-0000-0000-000000000000",
-      { data: { name: "nope" } },
-    );
-    expect(res.status()).toBe(404);
-  });
-
-  test("[TC-U-delete-by-id] DELETE /upstreams/:id deletes and returns 204", async ({
-    request,
-  }) => {
-    const createRes = await request.post("/api/admin/upstreams", {
-      data: upstreamPayload(),
-    });
+  test("[TC-U-delete-by-id] delete upstream via HTTP", async ({ request }) => {
+    const createRes = await request.post("/api/admin/upstreams", { data: upstreamPayload() });
     const created = await createRes.json();
+
     const res = await request.delete(`/api/admin/upstreams/${created.id}`);
     expect(res.status()).toBe(204);
 
-    // Verify it's gone
     const getRes = await request.get(`/api/admin/upstreams/${created.id}`);
     expect(getRes.status()).toBe(404);
   });
 
-  test("[TC-U-delete-not-found] DELETE /upstreams/:id returns 404 for non-existent", async ({
-    request,
-  }) => {
-    const res = await request.delete(
-      "/api/admin/upstreams/00000000-0000-0000-0000-000000000000",
-    );
-    expect(res.status()).toBe(404);
-  });
-
-  test("[TC-U-create-empty-fields] POST /upstreams validation error — missing name", async ({
-    request,
-  }) => {
+  test("[TC-U-create-empty-fields] validation error via HTTP", async ({ request }) => {
     const res = await request.post("/api/admin/upstreams", {
       data: { protocol: "openai", base_url: "http://example.com", api_key: "sk" },
-    });
-    expect(res.status()).toBe(400);
-  });
-
-  test("[TC-U-create-invalid-protocol] POST /upstreams validation error — invalid protocol", async ({
-    request,
-  }) => {
-    const res = await request.post("/api/admin/upstreams", {
-      data: {
-        name: "test",
-        protocol: "invalid",
-        base_url: "http://example.com",
-        api_key: "sk",
-      },
     });
     expect(res.status()).toBe(400);
   });

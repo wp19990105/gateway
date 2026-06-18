@@ -72,7 +72,7 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 describe("LogPage", () => {
-  it("renders date picker inputs", () => {
+  it("[UT-LOG-filter-inputs] renders date picker inputs", () => {
     render(<LogPage />);
 
     expect(screen.getByPlaceholderText("Start date")).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe("LogPage", () => {
     expect(screen.getByPlaceholderText("路径模糊搜索")).toBeInTheDocument();
   });
 
-  it("renders log data after fetch", async () => {
+  it("[UT-LOG-table-data] renders log data after fetch", async () => {
     render(<LogPage />);
 
     await waitFor(() => {
@@ -89,7 +89,7 @@ describe("LogPage", () => {
     expect(screen.getByText("/v1/chat/completions")).toBeInTheDocument();
   });
 
-  it("shows error message when logs API fails", async () => {
+  it("[UT-LOG-api-error] shows error message when logs API fails", async () => {
     server.use(
       http.get("/api/admin/logs", () =>
         HttpResponse.json({ error: "Internal server error" }, { status: 500 })

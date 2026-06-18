@@ -33,12 +33,12 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 describe("InstancePage", () => {
-  it("renders the create button", async () => {
+  it("[UT-INST-page-loads] renders the create button", async () => {
     render(<InstancePage />);
     expect(screen.getByText("创建网关实例")).toBeInTheDocument();
   });
 
-  it("renders table with instance data", async () => {
+  it("[UT-INST-table-data] renders table with instance data", async () => {
     render(<InstancePage />);
 
     await waitFor(() => {
@@ -47,7 +47,7 @@ describe("InstancePage", () => {
     expect(screen.getByText("固定 Key")).toBeInTheDocument();
   });
 
-  it("opens modal when create button is clicked", async () => {
+  it("[UT-INST-modal-opens] opens modal when create button is clicked", async () => {
     render(<InstancePage />);
 
     await userEvent.click(screen.getByText("创建网关实例"));
@@ -56,7 +56,7 @@ describe("InstancePage", () => {
     expect(screen.getByLabelText("名称")).toBeInTheDocument();
   });
 
-  it("shows error message when API fails", async () => {
+  it("[UT-INST-api-error] shows error message when API fails", async () => {
     server.use(
       http.get("/api/admin/instances", () =>
         HttpResponse.json({ error: "Internal server error" }, { status: 500 })

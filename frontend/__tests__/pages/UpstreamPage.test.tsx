@@ -27,12 +27,12 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 describe("UpstreamPage", () => {
-  it("renders the add button", async () => {
+  it("[UT-UP-page-loads] renders the add button", async () => {
     render(<UpstreamPage />);
     expect(screen.getByText("添加上游 LLM")).toBeInTheDocument();
   });
 
-  it("renders table with upstream data", async () => {
+  it("[UT-UP-table-data] renders table with upstream data", async () => {
     render(<UpstreamPage />);
 
     await waitFor(() => {
@@ -42,7 +42,7 @@ describe("UpstreamPage", () => {
     expect(screen.getByText("https://api.openai.com")).toBeInTheDocument();
   });
 
-  it("opens modal when add button is clicked", async () => {
+  it("[UT-UP-modal-opens] opens modal when add button is clicked", async () => {
     render(<UpstreamPage />);
 
     await userEvent.click(screen.getByText("添加上游 LLM"));
@@ -51,7 +51,7 @@ describe("UpstreamPage", () => {
     expect(screen.getByLabelText("名称")).toBeInTheDocument();
   });
 
-  it("shows error message when API fails", async () => {
+  it("[UT-UP-api-error] shows error message when API fails", async () => {
     server.use(
       http.get("/api/admin/upstreams", () =>
         HttpResponse.json({ error: "Internal server error" }, { status: 500 })
@@ -65,7 +65,7 @@ describe("UpstreamPage", () => {
     });
   });
 
-  it("shows empty table when API returns empty array", async () => {
+  it("[UT-UP-empty-data] shows empty table when API returns empty array", async () => {
     server.use(
       http.get("/api/admin/upstreams", () => HttpResponse.json([]))
     );

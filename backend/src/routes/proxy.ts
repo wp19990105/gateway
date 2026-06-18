@@ -5,6 +5,16 @@ import { upstreamLLM, gatewayInstance } from "../schema.js";
 import { insertLog, extractModelFromBody } from "../clickhouse.js";
 import type { LogData } from "../clickhouse.js";
 import settings from "../config.js";
+import {
+  extractClientIp,
+  buildTargetUrl,
+  filterProxyHeaders,
+  applyAuthMode,
+  decodeRequestBody,
+  filterResponseHeaders,
+  formatProxyError,
+  extractSessionId,
+} from "../utils/proxy-helpers.js";
 
 export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
   // Capture raw body as Buffer for proxy forwarding.
@@ -28,10 +38,11 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
       const remainingPath = params["*"];
 
       const rawBody = request.body as Buffer | undefined;
-      const clientIp =
-        (request.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
-        (request.headers["x-real-ip"] as string) ||
-        request.ip;
+      const clientIp = extractClientIp(
+        request.headers["x-forwarded-for"],
+        request.headers["x-real-ip"],
+        request.ip,
+      );
 
       const callerRequestLine = `${request.method} ${request.url} HTTP/1.1`;
 
@@ -78,73 +89,24 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
       const instance = row.gateway_instance;
       const upstream = row.upstream_llm;
 
-      // Extract session_id from request headers when analysis is enabled
       const analysisConfig = instance.analysisConfig as { enabled: boolean; sessionHeaderName?: string } | null;
-      let sessionId = "";
-      if (analysisConfig?.enabled && analysisConfig.sessionHeaderName) {
-        const rawVal = request.headers[analysisConfig.sessionHeaderName.toLowerCase()];
-        sessionId = Array.isArray(rawVal) ? rawVal[0] : (rawVal ?? "");
-      }
+      const sessionId = extractSessionId(analysisConfig, request.headers);
 
-      // Build target URL
-      const upstreamUrl = new URL(upstream.baseUrl);
-      const upstreamBasePath = upstreamUrl.pathname.replace(/\/+$/, "");
-      const normalizedPath = upstreamBasePath && remainingPath.startsWith(upstreamBasePath.replace(/^\//, ""))
-        ? remainingPath.slice(upstreamBasePath.length - 1)
-        : `/${remainingPath}`;
-      const queryPart = request.url.includes("?")
-        ? request.url.substring(request.url.indexOf("?"))
-        : "";
-      const targetUrl = `${upstreamUrl.origin}${upstreamBasePath}${normalizedPath}${queryPart}`;
+      const targetUrl = buildTargetUrl(upstream.baseUrl, remainingPath, request.url);
       const upstreamRequestLine = `${request.method} ${targetUrl} HTTP/1.1`;
 
-      // Build forward headers
-      const reqHeaders: Record<string, string> = {};
-      for (const [key, value] of Object.entries(request.headers)) {
-        if (key.toLowerCase() !== "host" && value !== undefined) {
-          reqHeaders[key] = Array.isArray(value) ? value.join(", ") : value;
-        }
-      }
+      const reqHeaders = filterProxyHeaders(request.headers);
 
-      // Capture original caller headers before auth modification
       const callerReqHeadersStr = JSON.stringify(reqHeaders);
+      const forwardedHeaders = applyAuthMode(reqHeaders, instance.authMode, upstream.protocol, upstream.apiKey);
+      const reqHeadersStr = JSON.stringify(forwardedHeaders);
 
-      // Handle auth mode
-      if (instance.authMode === "fixed") {
-        if (upstream.protocol === "anthropic") {
-          // Anthropic supports both x-api-key and Authorization headers.
-          // Replace whichever auth header the client actually sent.
-          const hasAuthHeader = "authorization" in reqHeaders;
-          const hasApiKeyHeader = "x-api-key" in reqHeaders;
-          if (hasAuthHeader) {
-            reqHeaders["authorization"] = `Bearer ${upstream.apiKey}`;
-          } else if (hasApiKeyHeader) {
-            reqHeaders["x-api-key"] = upstream.apiKey;
-          } else {
-            // Neither present — default to x-api-key (Anthropic's primary auth method)
-            reqHeaders["x-api-key"] = upstream.apiKey;
-          }
-        } else {
-          reqHeaders["authorization"] = `Bearer ${upstream.apiKey}`;
-        }
-      }
-
-      const reqHeadersStr = JSON.stringify(reqHeaders);
-
-      // Decode request body for logging
-      let requestBodyStr = "";
-      if (rawBody && rawBody.length > 0) {
-        try {
-          requestBodyStr = new TextDecoder().decode(rawBody);
-        } catch {
-          requestBodyStr = rawBody.toString();
-        }
-      }
+      const requestBodyStr = decodeRequestBody(rawBody);
 
       try {
         const upstreamResponse = await fetch(targetUrl, {
           method: request.method,
-          headers: reqHeaders,
+          headers: forwardedHeaders,
           body: rawBody && rawBody.length > 0 ? new Uint8Array(rawBody) : undefined,
           redirect: "manual",
           signal: AbortSignal.timeout(settings.upstreamTimeoutMs),
@@ -153,14 +115,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
         const resContentType =
           upstreamResponse.headers.get("content-type") || "";
 
-        // Filter response headers
-        const resHeaders: Record<string, string> = {};
-        upstreamResponse.headers.forEach((value, key) => {
-          const lower = key.toLowerCase();
-          if (lower !== "content-encoding" && lower !== "transfer-encoding") {
-            resHeaders[key] = value;
-          }
-        });
+        const resHeaders = filterResponseHeaders(upstreamResponse.headers);
 
         // Streaming response (SSE)
         if (resContentType.includes("text/event-stream")) {
@@ -268,16 +223,7 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
 
         return;
       } catch (err) {
-        const isTimeout = err instanceof DOMException && err.name === "TimeoutError";
-        const causeMsg =
-          !isTimeout && err instanceof Error && err.cause
-            ? ` (cause: ${(err.cause as Error).message || err.cause})`
-            : "";
-        const errorMsg =
-          isTimeout ? `Upstream request timeout (${targetUrl})` :
-          err instanceof Error ? `${err.message} (${targetUrl})${causeMsg}` :
-          `Unknown error (${targetUrl})`;
-        const statusCode = isTimeout ? 504 : 502;
+        const { errorMsg, statusCode } = formatProxyError(err, targetUrl);
         const latencyMs = Date.now() - startTime;
 
         insertLog({

@@ -1,72 +1,136 @@
 # 测试架构总览
 
-> 日期：2025-06-16
+> 日期：2025-06-19
 
 ## 1. 测试分层
 
-```
-E2E 测试（Playwright）
-  ├── UI 测试：浏览器操作管理面板，验证页面交互
-  └── API 测试：直接 HTTP 请求后端，验证接口契约
+三层金字塔，上层验证系统行为、下层验证模块逻辑：
 
-单元测试（Vitest）
-  ├── 后端：路由 / 服务逻辑验证，数据库 mock
-  └── 前端：组件渲染、用户交互、API mock
+```
+E2E 测试
+  ├── UI 测试：浏览器操作，验证用户流程
+  └── API 测试：真实 HTTP 请求全栈，验证跨服务数据一致性
+
+集成测试
+  ├── 路由/服务逻辑，进程内 HTTP 注入
+  └── 上游 HTTP 调用通过进程内拦截替代
+
+单元测试
+  ├── 后端：纯函数、URL 构造、认证头生成、响应解析
+  └── 前端：组件渲染、交互、状态变化
 ```
 
-| 测试层 | 工具 | 目录 |
+### 1.1 各层职责边界
+
+| 层级 | 适合验证 | 不适合验证 |
 |---|---|---|
-| E2E UI 测试 | Playwright | `e2e/tests/ui/` |
-| E2E API 测试 | Playwright | `e2e/tests/api/` |
-| 后端单元测试 | Vitest | `backend/__tests__/` |
-| 前端单元测试 | Vitest | `frontend/src/__tests__/` |
+| **E2E UI** | 页面渲染、表单提交流程、跨页面业务 | 后端分支逻辑、边界值遍历 |
+| **E2E API** | 真实 HTTP 通路、跨服务数据流转、mock 上游实际接收到的请求 | 参数组合遍历、错误码穷举 |
+| **后端集成测试** | 路由参数校验、CRUD 正确性、认证转换、日志写入、分页筛选 | UI 行为、前端状态 |
+| **后端单元测试** | 纯逻辑：URL 拼接、请求体转换、响应解析 | 数据库交互、HTTP 调用 |
+| **前端单元测试** | 组件渲染、交互响应、加载/空/错误状态 | 后端逻辑、真实网络请求 |
 
+### 1.2 测试选择决策
+
+一个场景应该放在哪一层：
+
+1. 涉及**浏览器 UI 交互**（点击、填表、弹窗）？→ E2E UI
+2. 需要验证**多个服务间数据流转**（请求→日志→查询）？→ E2E API
+3. 是**后端逻辑 + 数据库**组合（CRUD、查询筛选分页）？→ 后端集成测试
+4. 是**独立的计算/转换逻辑**（不碰 DB、不发 HTTP）？→ 后端单元测试
+5. 是**组件在某种数据/错误状态下的 UI 表现**？→ 前端单元测试
+
+**核心原则：一个场景只在最合适的一层写测试，不同层不重复验证同一个断言。**
 
 ## 2. 测试基础设施
 
-### 2.1 服务拓扑（E2E 全栈测试）
+### 2.1 服务拓扑
 
-`docker-compose.e2e.yml` 启动以下服务：
+**集成测试 / 单元测试** 只需数据库：
 
 ```
-Playwright 容器（测试运行器）
-  ├── → backend:8000     Fastify API（连接 test-postgres + test-clickhouse）
-  ├── → frontend:80      React SPA + Nginx
-  └── → mock-upstream:8090  Mock LLM 服务
+测试进程（宿主机）
+  ├── → test-postgres     独立 PostgreSQL 实例
+  └── → test-clickhouse   独立 ClickHouse 实例
 ```
 
-### 2.2 Mock 上游服务
+**E2E 测试** 需要全栈环境：
 
-`e2e/mock-upstream/` 提供独立的 Fastify 服务，模拟 OpenAI 和 Anthropic API：
+```
+测试运行器（容器）
+  ├── → backend           API 服务
+  │       ├── → test-postgres
+  │       └── → test-clickhouse
+  ├── → frontend          前端服务
+  └── → mock-upstream     模拟上游 LLM 服务
+```
 
-- 支持 `/v1/chat/completions` 和 `/v1/messages` 端点
-- 基于规则匹配响应（contains / regex），支持流式和非流式
-- Web UI（`:8090/mockllm`）可动态管理规则
-- 配置文件持久化（`config.json`）
+### 2.2 数据库隔离
+
+所有测试使用独立数据库实例（独立端口、独立 Docker 网络），不与开发环境共享。涉及数据库的测试均采用 per-test 重置策略，保证测试间零耦合。
+
+### 2.3 Mock 策略
+
+| 依赖 | 后端集成测试 | E2E 测试 |
+|---|---|---|
+| PostgreSQL | 真实测试实例 | 真实测试实例 |
+| ClickHouse | 真实测试实例 | 真实测试实例 |
+| 上游 LLM HTTP | 进程内 HTTP 拦截 | mock-upstream 独立服务 |
+| 前端 API | — | 真实后端服务 |
+
+mock-upstream 是 E2E 测试专用的可编程模拟服务，核心能力包括：模拟 OpenAI/Anthropic 协议端点、按规则匹配响应（支持 SSE 流式）、检查上游实际收到的请求头和请求体（这是进程内 HTTP 拦截无法提供的能力）、通过 API 动态管理规则。
 
 > 详细规格见 [mock-upstream 需求](../requirements/testing/mock-upstream.md)
 
-### 2.3 测试数据库
+## 3. 测试方案文档与可追溯性
 
-| 服务 | 端口 | 说明 |
-|---|---|---|
-| test-postgres | 5433 | 独立实例，不污染开发库 |
-| test-clickhouse | 8124 | 独立实例，不污染开发库 |
+### 3.1 文档组织
 
-## 3. 测试方案文档
+测试方案文档按子系统或场景组织，定义各模块的测试用例。完整索引见 [docs/docs-guide.md](../docs-guide.md)。
 
-测试方案文档位于 `docs/test-specs/`，按 E2E 场景和 API 子系统组织。完整索引见 [docs/docs-guide.md](../docs-guide.md)。
+### 3.2 可追溯机制
 
+测试代码通过命名前缀与方案文档中的用例编号建立对应关系，`docs/test-specs/manifest.json` 维护文档到测试文件的映射和覆盖率阈值。
 
-### 3.1 可追溯映射
+前缀约定：
 
-`docs/test-specs/manifest.json` 建立测试方案文档到测试代码的映射，测试代码通过 `@tc` 注解引用用例编号：
+| 前缀 | 含义 |
+|---|---|
+| `TC-U-*` | 上游管理 API 用例 |
+| `TC-I-*` | 实例管理 API 用例 |
+| `TC-P-*` | 代理转发 API 用例 |
+| `TC-L-*` | 日志查询 API 用例 |
+| `E2E-UPSTREAM-*` | 上游管理 UI 场景 |
+| `E2E-INST-*` | 实例管理 UI 场景 |
+| `E2E-LOG-*` | 日志审计 UI 场景 |
+| `E2E-PROXY-*` | 代理转发 E2E 场景 |
+| `E2E-FLOW-*` | 完整业务流程 |
+| `UT-UP-*` | 上游页面组件测试 |
+| `UT-INST-*` | 实例页面组件测试 |
+| `UT-LOG-*` | 日志页面组件测试 |
 
-```typescript
-// @tc TC-U01
-test("should create upstream with valid data", async () => { ... });
+## 4. 测试数据
+
+- **工厂函数**：提供可复用的测试数据生成函数，支持按需覆盖字段
+- **后端集成测试**：直接写入数据库，聚焦数据库交互逻辑
+- **E2E 测试**：通过 Admin API 创建数据，模拟真实用户操作路径
+
+## 5. CI 流水线策略
+
+### 5.1 阶段划分
+
+```
+PR 阶段       — 单元测试 + 后端集成测试
+Merge 阶段    — 上述 + E2E API 测试 + E2E UI 核心流程
+Nightly 阶段  — 全量 E2E + 性能基线
 ```
 
-```bash
-cd backend && pnpm run test:trace   # 检查测试覆盖率和用例追溯
-```
+### 5.2 质量门禁
+
+| 门禁 | 阈值 |
+|---|---|
+| 后端集成测试通过率 | 100% |
+| 测试方案覆盖率 | API/前端 80%，E2E 100% |
+| E2E 测试通过率 | 100% |
+
+E2E 测试通过内置重试机制缓解偶发失败，持续不稳定的用例应标记跳过并及时修复。

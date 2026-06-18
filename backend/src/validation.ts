@@ -17,7 +17,7 @@ export const upstreamUpdateSchema = z.object({
   api_key: z.string().max(500).optional().describe("认证密钥"),
 });
 
-const analysisConfigSchema = z.object({
+export const analysisConfigSchema = z.object({
   enabled: z.boolean().describe("是否启用会话分析"),
   sessionHeaderName: z.string().max(200).optional().describe("会话 ID 请求头名称"),
 }).superRefine((data, ctx) => {
@@ -79,7 +79,7 @@ export type SessionRequestQuery = z.infer<typeof sessionRequestQuerySchema>;
 
 // ========== JSON Schema exports (for Fastify route schema + Swagger) ==========
 
-function toJsonSchema(schema: z.ZodType) {
+export function toJsonSchema(schema: z.ZodType) {
   return zodToJsonSchema(schema, { target: "openApi3" }) as Record<string, unknown>;
 }
 

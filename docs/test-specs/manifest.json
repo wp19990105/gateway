@@ -72,8 +72,7 @@
       "doc": "e2e/proxy-forwarding.md",
       "id_prefix": "E2E-PROXY",
       "test_dirs": [
-        "e2e/tests/api/proxy.spec.ts",
-        "e2e/tests/ui/flows.spec.ts"
+        "e2e/tests/api/proxy.spec.ts"
       ],
       "threshold": 100
     },
@@ -110,6 +109,35 @@
       "id_prefix": "UT-LOG",
       "test_dirs": [
         "frontend/__tests__/pages/LogPage.test.tsx"
+      ],
+      "threshold": 80
+    },
+    {
+      "id": "backend-unit-timeline",
+      "doc": "unit/backend/timeline.md",
+      "id_prefix": "UT-BE-TIMELINE",
+      "test_dirs": [
+        "backend/__tests__/unit/timeline.test.ts"
+      ],
+      "threshold": 80
+    },
+    {
+      "id": "backend-unit-validation",
+      "doc": "unit/backend/validation.md",
+      "id_prefix": "UT-BE-VALID",
+      "test_dirs": [
+        "backend/__tests__/unit/validation.test.ts"
+      ],
+      "threshold": 80
+    },
+    {
+      "id": "backend-unit-proxy-logic",
+      "doc": "unit/backend/proxy-pure-logic.md",
+      "id_prefix": "UT-BE-PROXY",
+      "test_dirs": [
+        "backend/__tests__/unit/proxy-helpers.test.ts",
+        "backend/__tests__/unit/mask-apikey.test.ts",
+        "backend/__tests__/unit/extract-model.test.ts"
       ],
       "threshold": 80
     }

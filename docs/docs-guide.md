@@ -174,6 +174,16 @@ API 测试用例按子系统组织。
 | [instance-page](test-specs/frontend/instance-page.md) | 网关实例页面：渲染、数据展示、弹窗交互、API 错误 | 已实现 |
 | [log-page](test-specs/frontend/log-page.md) | 日志查询页面：筛选器渲染、数据展示、API 错误 | 已实现 |
 
+### 后端单元测试（unit/backend/）
+
+后端单元测试按纯函数模块组织，使用 vitest。
+
+| 文件 | 简介 | 状态 |
+|---|---|---|
+| [timeline](test-specs/unit/backend/timeline.md) | Timeline 解析与序列图 DSL 生成：OpenAI/Anthropic 协议解析、流式还原、边界处理 | 已实现 |
+| [validation](test-specs/unit/backend/validation.md) | Zod schema 校验：创建/更新 schema、参数转换、superRefine 规则 | 已实现 |
+| [proxy-pure-logic](test-specs/unit/backend/proxy-pure-logic.md) | Proxy 纯逻辑 + 工具函数：URL 构造、认证头替换、头过滤、错误格式化、API Key 掩码、model 提取 | 已实现 |
+
 ---
 
 ## 技术决策（decisions/）
