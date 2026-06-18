@@ -1,16 +1,18 @@
 FROM node:22-alpine AS build
 WORKDIR /app
-RUN npm install -g pnpm@10.33.2
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm install -g pnpm@10.33.2
 COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile --registry=https://registry.npmmirror.com
+RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm run build
 
 FROM node:22-alpine
 WORKDIR /app
-RUN npm install -g pnpm@10.33.2
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm install -g pnpm@10.33.2
 COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --prod --frozen-lockfile --registry=https://registry.npmmirror.com
+RUN pnpm install --prod --frozen-lockfile
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/clickhouse_migrations ./clickhouse_migrations

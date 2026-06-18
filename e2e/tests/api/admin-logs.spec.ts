@@ -3,19 +3,20 @@ import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpe
 import { upstreamPayload, instancePayload } from "../../fixtures/test-data";
 
 const MOCK_UPSTREAM = process.env.MOCK_UPSTREAM_URL || "http://mock-upstream:8090";
+const BACKEND = process.env.API_BASE_URL || "http://backend:8000";
 
-async function pollLogs(params: string): Promise<any> {
-  // ClickHouse inserts are async, retry until logs appear
+async function pollLogs(params: string, minTotal = 1): Promise<any> {
+  // ClickHouse inserts are async, retry until enough logs appear
   for (let i = 0; i < 15; i++) {
     const res = await fetch(
-      `http://backend:8000/api/admin/logs?${params}`,
+      `${BACKEND}/api/admin/logs?${params}`,
     );
     const body = await res.json();
-    if (body.total > 0) return body;
+    if (body.total >= minTotal) return body;
     await new Promise((r) => setTimeout(r, 200));
   }
   const res = await fetch(
-    `http://backend:8000/api/admin/logs?${params}`,
+    `${BACKEND}/api/admin/logs?${params}`,
   );
   return res.json();
 }
@@ -45,21 +46,21 @@ test.describe("Admin Logs API", () => {
       }),
     });
 
-    const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
+    const upRes = await fetch(`${BACKEND}/api/admin/upstreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(upstreamPayload({ base_url: MOCK_UPSTREAM })),
     });
     const upstream = await upRes.json();
 
-    const instRes = await fetch("http://backend:8000/api/admin/instances", {
+    const instRes = await fetch(`${BACKEND}/api/admin/instances`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(instancePayload(upstream.id)),
     });
     const instance = await instRes.json();
 
-    await fetch(`http://backend:8000/gateway/${instance.pathPrefix}${path}`, {
+    await fetch(`${BACKEND}/gateway/${instance.pathPrefix}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ hello: "world" }),
@@ -129,14 +130,14 @@ test.describe("Admin Logs API", () => {
       await createProxyAndMakeRequest(200, p);
     }
 
-    // Wait for all 3 logs to appear
-    const p1 = await pollLogs("page=1&page_size=2");
+    // Wait for all 3 logs to appear in ClickHouse
+    const p1 = await pollLogs("page=1&page_size=2", 3);
     expect(p1.items.length).toBeLessThanOrEqual(2);
     expect(p1.total).toBeGreaterThanOrEqual(3);
     expect(p1.page).toBe(1);
 
     const p2Res = await fetch(
-      "http://backend:8000/api/admin/logs?page=2&page_size=2",
+      `${BACKEND}/api/admin/logs?page=2&page_size=2`,
     );
     const p2 = await p2Res.json();
     expect(p2.items.length).toBeGreaterThan(0);

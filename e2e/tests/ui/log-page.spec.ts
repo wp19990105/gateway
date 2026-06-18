@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
 
-const BACKEND = "http://backend:8000";
+const BACKEND = process.env.API_BASE_URL || "http://backend:8000";
 const MOCK_UPSTREAM = process.env.MOCK_UPSTREAM_URL || "http://mock-upstream:8090";
 
 test.describe("Log Page UI", () => {

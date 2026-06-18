@@ -50,9 +50,20 @@ backend:8000 → Fastify
   └── /health       — 健康检查
 ```
 
-## 项目文档（docs/）
+## Docs-as-Code（项目文档）
 
-[docs/](docs/) 按 需求→技术方案→测试方案→架构→决策 五层组织，Claude 执行任务时按需加载，不要全量读取：
+本项目采用 **Docs-as-Code** 理念：文档与代码同等对待——版本化、随代码同步更新、通过 PR 评审。**改了代码就要检查关联文档是否需要同步更新**，不将文档变更留到"以后再说"。该理念的关键行为是：任何代码 PR 都应附带相应的文档变更，就像测试一样。
+
+[docs/](docs/) 按 需求→技术方案→测试方案→架构→决策 五层组织，Claude 执行任务时按需加载，不要全量读取。入口文件 [docs/docs-guide.md](docs/docs-guide.md) 包含完整维护规范与索引。
+
+**API 接口文档**由 `@fastify/swagger` 自动生成 → `http://localhost/api/docs`，无需手动维护。
+
+### Skill 体系
+
+文档维护以 **Skill 为主、手动编辑为辅**，各 Skill 覆盖文档生命周期的不同阶段
+
+
+### 文档目录
 
 | 目录 | 用途 | 何时加载 |
 |---|---|---|
@@ -69,9 +80,6 @@ backend:8000 → Fastify
 | `docs/architecture/` | 产品说明、技术架构、部署、数据模型、前端架构、UI 设计规范、测试架构 | 理解产品全貌、整体部署、数据模型、前端架构、UI 一致性、测试策略时 |
 | `docs/decisions/` | 技术决策记录（ADR） | 需要了解历史决策时 |
 
-**API 接口文档**由 `@fastify/swagger` 自动生成，启动后端后访问 `http://localhost/api/docs`，无需手动维护。
-
-入口文件 [docs/docs-guide.md](docs/docs-guide.md) 有完整维护规范与索引，**Skill 是文档维护的主要方式、直接编辑为辅**。
 
 ## 通用规范
 

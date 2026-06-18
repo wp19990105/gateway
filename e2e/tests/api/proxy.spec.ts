@@ -3,6 +3,7 @@ import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpe
 import { upstreamPayload, instancePayload } from "../../fixtures/test-data";
 
 const MOCK_UPSTREAM = process.env.MOCK_UPSTREAM_URL || "http://mock-upstream:8090";
+const BACKEND = process.env.API_BASE_URL || "http://backend:8000";
 
 async function setupProxyTest(request: any, authMode: "fixed" | "passthrough" = "passthrough") {
   // Create upstream pointing to mock
@@ -38,7 +39,7 @@ test.describe("Proxy Gateway", () => {
     // Use raw fetch for auth_mode test to verify headers on mock-upstream side
     const instance = await setupProxyTest(
       { post: async (url: string, opts?: any) => {
-        const res = await fetch(`http://backend:8000${url}`, {
+        const res = await fetch(`${BACKEND}${url}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(opts?.data),
@@ -50,7 +51,7 @@ test.describe("Proxy Gateway", () => {
     );
     // Make request via proxy
     const res = await fetch(
-      `http://backend:8000/gateway/${instance.pathPrefix}/chat/completions`,
+      `${BACKEND}/gateway/${instance.pathPrefix}/chat/completions`,
       {
         method: "POST",
         headers: {
@@ -76,13 +77,13 @@ test.describe("Proxy Gateway", () => {
 
   test("[TC-P-auth-passthrough,E2E-PROXY-auth-passthrough] auth_mode=passthrough forwards client Authorization header", async () => {
     // Create setup via admin API
-    const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
+    const upRes = await fetch(`${BACKEND}/api/admin/upstreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(upstreamPayload({ base_url: MOCK_UPSTREAM })),
     });
     const upstream = await upRes.json();
-    const instRes = await fetch("http://backend:8000/api/admin/instances", {
+    const instRes = await fetch(`${BACKEND}/api/admin/instances`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(instancePayload(upstream.id, { auth_mode: "passthrough" })),
@@ -90,7 +91,7 @@ test.describe("Proxy Gateway", () => {
     const instance = await instRes.json();
 
     const res = await fetch(
-      `http://backend:8000/gateway/${instance.pathPrefix}/chat/completions`,
+      `${BACKEND}/gateway/${instance.pathPrefix}/chat/completions`,
       {
         method: "POST",
         headers: {
@@ -126,13 +127,13 @@ test.describe("Proxy Gateway", () => {
       }),
     });
 
-    const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
+    const upRes = await fetch(`${BACKEND}/api/admin/upstreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(upstreamPayload({ base_url: MOCK_UPSTREAM })),
     });
     const upstream = await upRes.json();
-    const instRes = await fetch("http://backend:8000/api/admin/instances", {
+    const instRes = await fetch(`${BACKEND}/api/admin/instances`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(instancePayload(upstream.id)),
@@ -140,7 +141,7 @@ test.describe("Proxy Gateway", () => {
     const instance = await instRes.json();
 
     const res = await fetch(
-      `http://backend:8000/gateway/${instance.pathPrefix}/error-path`,
+      `${BACKEND}/gateway/${instance.pathPrefix}/error-path`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -153,13 +154,13 @@ test.describe("Proxy Gateway", () => {
   });
 
   test("[TC-P-sse-stream-forward,E2E-PROXY-sse-stream] SSE streaming response is forwarded correctly", async () => {
-    const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
+    const upRes = await fetch(`${BACKEND}/api/admin/upstreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(upstreamPayload({ base_url: MOCK_UPSTREAM })),
     });
     const upstream = await upRes.json();
-    const instRes = await fetch("http://backend:8000/api/admin/instances", {
+    const instRes = await fetch(`${BACKEND}/api/admin/instances`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(instancePayload(upstream.id)),
@@ -167,7 +168,7 @@ test.describe("Proxy Gateway", () => {
     const instance = await instRes.json();
 
     const res = await fetch(
-      `http://backend:8000/gateway/${instance.pathPrefix}/sse`,
+      `${BACKEND}/gateway/${instance.pathPrefix}/sse`,
       {
         method: "POST",
         headers: {
@@ -189,13 +190,13 @@ test.describe("Proxy Gateway", () => {
   });
 
   test("[TC-P-log-success,E2E-PROXY-clickhouse-log] gateway logs request to ClickHouse after proxy call", async () => {
-    const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
+    const upRes = await fetch(`${BACKEND}/api/admin/upstreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(upstreamPayload({ base_url: MOCK_UPSTREAM })),
     });
     const upstream = await upRes.json();
-    const instRes = await fetch("http://backend:8000/api/admin/instances", {
+    const instRes = await fetch(`${BACKEND}/api/admin/instances`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(instancePayload(upstream.id)),
@@ -203,7 +204,7 @@ test.describe("Proxy Gateway", () => {
     const instance = await instRes.json();
 
     await fetch(
-      `http://backend:8000/gateway/${instance.pathPrefix}/chat/completions`,
+      `${BACKEND}/gateway/${instance.pathPrefix}/chat/completions`,
       {
         method: "POST",
         headers: {
@@ -221,7 +222,7 @@ test.describe("Proxy Gateway", () => {
     let logs: any = { total: 0, items: [] };
     for (let i = 0; i < 15; i++) {
       const logRes = await fetch(
-        `http://backend:8000/api/admin/logs?page=1&page_size=10`,
+        `${BACKEND}/api/admin/logs?page=1&page_size=10`,
       );
       logs = await logRes.json();
       if (logs.total > 0) break;
@@ -235,13 +236,13 @@ test.describe("Proxy Gateway", () => {
   });
 
   test("[TC-P-body-nested-forward,E2E-PROXY-body-forward] POST body is forwarded to upstream", async () => {
-    const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
+    const upRes = await fetch(`${BACKEND}/api/admin/upstreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(upstreamPayload({ base_url: MOCK_UPSTREAM })),
     });
     const upstream = await upRes.json();
-    const instRes = await fetch("http://backend:8000/api/admin/instances", {
+    const instRes = await fetch(`${BACKEND}/api/admin/instances`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(instancePayload(upstream.id)),
@@ -249,7 +250,7 @@ test.describe("Proxy Gateway", () => {
     const instance = await instRes.json();
 
     await fetch(
-      `http://backend:8000/gateway/${instance.pathPrefix}/chat/completions`,
+      `${BACKEND}/gateway/${instance.pathPrefix}/chat/completions`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -264,13 +265,13 @@ test.describe("Proxy Gateway", () => {
   });
 
   test("[E2E-PROXY-get-request] GET request works through proxy", async () => {
-    const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
+    const upRes = await fetch(`${BACKEND}/api/admin/upstreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(upstreamPayload({ base_url: MOCK_UPSTREAM })),
     });
     const upstream = await upRes.json();
-    const instRes = await fetch("http://backend:8000/api/admin/instances", {
+    const instRes = await fetch(`${BACKEND}/api/admin/instances`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(instancePayload(upstream.id)),
@@ -278,7 +279,7 @@ test.describe("Proxy Gateway", () => {
     const instance = await instRes.json();
 
     const res = await fetch(
-      `http://backend:8000/gateway/${instance.pathPrefix}/models`,
+      `${BACKEND}/gateway/${instance.pathPrefix}/models`,
       { method: "GET" },
     );
     expect(res.status).toBe(200);
@@ -288,7 +289,7 @@ test.describe("Proxy Gateway", () => {
 
   test("[TC-P-upstream-unreachable,E2E-PROXY-upstream-unreachable] upstream connection error returns 502", async () => {
     // Create upstream pointing to non-existent service
-    const upRes = await fetch("http://backend:8000/api/admin/upstreams", {
+    const upRes = await fetch(`${BACKEND}/api/admin/upstreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
@@ -296,7 +297,7 @@ test.describe("Proxy Gateway", () => {
       ),
     });
     const upstream = await upRes.json();
-    const instRes = await fetch("http://backend:8000/api/admin/instances", {
+    const instRes = await fetch(`${BACKEND}/api/admin/instances`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(instancePayload(upstream.id)),
@@ -304,7 +305,7 @@ test.describe("Proxy Gateway", () => {
     const instance = await instRes.json();
 
     const res = await fetch(
-      `http://backend:8000/gateway/${instance.pathPrefix}/chat/completions`,
+      `${BACKEND}/gateway/${instance.pathPrefix}/chat/completions`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -313,11 +314,16 @@ test.describe("Proxy Gateway", () => {
     );
     expect(res.status).toBe(502);
 
-    // Verify error was logged to ClickHouse
-    const logRes = await fetch(
-      "http://backend:8000/api/admin/logs?page=1&page_size=10&status_code=502",
-    );
-    const logs = await logRes.json();
+    // Verify error was logged to ClickHouse (async writes, poll until log appears)
+    let logs: any = { total: 0, items: [] };
+    for (let i = 0; i < 15; i++) {
+      const logRes = await fetch(
+        `${BACKEND}/api/admin/logs?page=1&page_size=10&status_code=502`,
+      );
+      logs = await logRes.json();
+      if (logs.total > 0) break;
+      await new Promise((r) => setTimeout(r, 200));
+    }
     expect(logs.total).toBeGreaterThanOrEqual(1);
     expect(logs.items[0].error_msg).toBeTruthy();
   });

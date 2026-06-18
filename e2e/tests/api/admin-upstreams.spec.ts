@@ -26,7 +26,7 @@ test.describe("Admin Upstreams API", () => {
     expect(body.name).toBe(payload.name);
     expect(body.protocol).toBe(payload.protocol);
     expect(body.baseUrl).toBe(payload.base_url);
-    expect(body.apiKey).toBe(payload.api_key);
+    expect(body.apiKey).toBe("******");
     expect(body.createdAt).toBeDefined();
   });
 

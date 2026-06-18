@@ -1,0 +1,26 @@
+# E2E 宿主机调试覆盖文件
+# 用法: docker compose -f docker-compose.e2e.yml -f docker-compose.e2e.local.yml up -d
+# 将服务端口暴露到宿主机，以便从宿主机直接运行 Playwright（无需 VNC）
+#
+# 脚本 scripts/run-e2e-ui.sh 已集成此用法
+
+services:
+  test-postgres:
+    ports:
+      - "5434:5432"
+
+  test-clickhouse:
+    ports:
+      - "8125:8123"
+
+  mock-upstream:
+    ports:
+      - "8090:8090"
+
+  backend:
+    ports:
+      - "8000:8000"
+
+  frontend:
+    ports:
+      - "8080:80"

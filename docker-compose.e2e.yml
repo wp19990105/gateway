@@ -71,8 +71,6 @@ services:
     build: ./frontend
     networks:
       - e2e-net
-    ports:
-      - "3000:80"
     depends_on:
       backend:
         condition: service_healthy

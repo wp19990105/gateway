@@ -10,6 +10,7 @@ function getPgClient() {
     user: process.env.POSTGRES_USER || "test",
     password: process.env.POSTGRES_PASSWORD || "test",
     database: process.env.POSTGRES_DB || "gateway_test",
+    connectionTimeoutMillis: 5000,
   });
 }
 
