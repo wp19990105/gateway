@@ -2,6 +2,7 @@
   "name": "mock-upstream",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.33.2",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.build.json && cp -r src/static dist/",

@@ -2,7 +2,7 @@ name: gateway-e2e
 
 services:
   test-postgres:
-    image: postgres:16-alpine
+    image: registry.cn-hangzhou.aliyuncs.com/lumina-gateway/postgres:16-alpine
     networks:
       - e2e-net
     environment:
@@ -16,7 +16,7 @@ services:
       retries: 5
 
   test-clickhouse:
-    image: clickhouse/clickhouse-server:26.3-alpine
+    image: registry.cn-hangzhou.aliyuncs.com/lumina-gateway/clickhouse-server:26.3-alpine
     networks:
       - e2e-net
     environment:

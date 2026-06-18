@@ -2,7 +2,7 @@ name: gateway-test
 
 services:
   test-postgres:
-    image: postgres:16-alpine
+    image: registry.cn-hangzhou.aliyuncs.com/lumina-gateway/postgres:16-alpine
     networks:
       - test-net
     environment:
@@ -14,7 +14,7 @@ services:
     restart: "no"
 
   test-clickhouse:
-    image: clickhouse/clickhouse-server:26.3-alpine
+    image: registry.cn-hangzhou.aliyuncs.com/lumina-gateway/clickhouse-server:26.3-alpine
     networks:
       - test-net
     environment:

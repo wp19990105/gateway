@@ -1,16 +1,18 @@
-FROM node:22-alpine AS build
+FROM registry.cn-hangzhou.aliyuncs.com/lumina-gateway/node:22-alpine AS build
 WORKDIR /app
-RUN npm config set registry https://registry.npmmirror.com
-COPY package.json ./
-RUN npm install
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm install -g pnpm@10.33.2
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 COPY . .
-RUN npm run build
+RUN pnpm run build
 
-FROM node:22-alpine
+FROM registry.cn-hangzhou.aliyuncs.com/lumina-gateway/node:22-alpine
 WORKDIR /app
-RUN npm config set registry https://registry.npmmirror.com
-COPY package.json ./
-RUN npm install --omit=dev
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm install -g pnpm@10.33.2
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --prod --frozen-lockfile
 COPY --from=build /app/dist ./dist
 RUN mkdir -p /app/data
 EXPOSE 8090
