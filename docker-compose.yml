@@ -2,7 +2,7 @@ name: gateway
 
 services:
   postgres:
-    image: registry.cn-hangzhou.aliyuncs.com/lumina-gateway/postgres:16-alpine
+    image: ${POSTGRES_IMAGE}
     networks:
       - gateway-net
     environment:
@@ -18,7 +18,7 @@ services:
       retries: 5
 
   clickhouse:
-    image: registry.cn-hangzhou.aliyuncs.com/lumina-gateway/clickhouse-server:26.3-alpine
+    image: ${CLICKHOUSE_IMAGE}
     networks:
       - gateway-net
     environment:
@@ -41,16 +41,16 @@ services:
     networks:
       - gateway-net
     environment:
-      POSTGRES_HOST: ${BACKEND_POSTGRES_HOST}
-      POSTGRES_PORT: ${BACKEND_POSTGRES_PORT}
-      POSTGRES_USER: ${BACKEND_POSTGRES_USER}
-      POSTGRES_PASSWORD: ${BACKEND_POSTGRES_PASSWORD}
-      POSTGRES_DB: ${BACKEND_POSTGRES_DB}
-      CLICKHOUSE_HOST: ${BACKEND_CLICKHOUSE_HOST}
-      CLICKHOUSE_PORT: ${BACKEND_CLICKHOUSE_PORT}
-      CLICKHOUSE_USER: ${BACKEND_CLICKHOUSE_USER}
-      CLICKHOUSE_PASSWORD: ${BACKEND_CLICKHOUSE_PASSWORD}
-      CLICKHOUSE_DB: ${BACKEND_CLICKHOUSE_DB}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      CLICKHOUSE_HOST: ${CLICKHOUSE_HOST}
+      CLICKHOUSE_PORT: ${CLICKHOUSE_PORT}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
       GATEWAY_BASE_PATH: ${GATEWAY_BASE_PATH}
       UPSTREAM_TIMEOUT_MS: ${UPSTREAM_TIMEOUT_MS}
     depends_on:

@@ -20,9 +20,6 @@
 
 - docs/test-specs/api/proxy/proxy-gateway.md这个文档没有记录测试用的请求头、请求体内容
 - spec类的需求、技术方案、测试方案似乎可以合在一起
-- 检查e2e测试方案和代码的一致性
-- e2e增加人工查看执行过程，确认是否存在问题
-- 测试方案架构检查、目前自动测试重复问题
-- 目前dockerfile划分存在重复，修改一处需要修改多个dockerfile(类似问题在文档维护上应该也有)
-- 各级claude.md需要更新
 - 各级的README.md考虑删除
+- playwright似乎没有输出测试报告
+- 域名解析报错网关自动重试

@@ -43,6 +43,5 @@ pnpm run test:watch # vitest watch 模式
 
 ## 重要注意事项
 
-- **API base URL 硬编码**：`api.ts` 中 baseURL 写死为 `/api/admin`，依赖 Vite 开发代理或 nginx 生产代理转发到后端。
 - **TypeScript 严格模式**：`tsconfig.json` 启用 `strict: true`，`noEmit: true`（由 Vite 处理编译）。
 - **ESLint + Prettier**：`eslint.config.js` 和 `.prettierrc`，`noUnusedLocals` 和 `noUnusedParameters` 已启用。

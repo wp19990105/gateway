@@ -2,31 +2,31 @@ name: gateway-test
 
 services:
   test-postgres:
-    image: registry.cn-hangzhou.aliyuncs.com/lumina-gateway/postgres:16-alpine
+    image: ${POSTGRES_IMAGE}
     networks:
       - test-net
     environment:
-      POSTGRES_USER: test
-      POSTGRES_PASSWORD: test
-      POSTGRES_DB: gateway_test
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5433:5432"
     restart: "no"
 
   test-clickhouse:
-    image: registry.cn-hangzhou.aliyuncs.com/lumina-gateway/clickhouse-server:26.3-alpine
+    image: ${CLICKHOUSE_IMAGE}
     networks:
       - test-net
     environment:
-      CLICKHOUSE_USER: test
-      CLICKHOUSE_PASSWORD: test
-      CLICKHOUSE_DB: gateway_test
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
     ports:
       - "8124:8123"
       - "9001:9000"
     restart: "no"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- 'http://127.0.0.1:8123/?user=test&password=test&query=SELECT+1' | grep -q 1"]
+      test: ["CMD-SHELL", "wget -qO- 'http://127.0.0.1:8123/?user=${CLICKHOUSE_USER}&password=${CLICKHOUSE_PASSWORD}&query=SELECT+1' | grep -q 1"]
       interval: 3s
       retries: 10
       start_period: 5s

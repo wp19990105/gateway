@@ -26,33 +26,15 @@ docker compose -f docker-compose.e2e.yml down -v
 # 1. 启动后端服务（不含 playwright 容器）
 docker compose -f docker-compose.e2e.yml up -d --build test-postgres test-clickhouse mock-upstream backend frontend
 
-# 2. 首次使用创建 .env 文件（后续无需重复）
-cat > .env << 'EOF'
-API_BASE_URL=http://localhost:8001
-UI_BASE_URL=http://localhost:8080
-MOCK_UPSTREAM_URL=http://localhost:8090
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5434
-POSTGRES_USER=test
-POSTGRES_PASSWORD=test
-POSTGRES_DB=gateway_test
-CLICKHOUSE_HOST=localhost
-CLICKHOUSE_PORT=8125
-CLICKHOUSE_USER=test
-CLICKHOUSE_PASSWORD=test
-CLICKHOUSE_DB=gateway_test
-CHROME_NO_SANDBOX=true
-EOF
-
-# 3. 运行测试（.env 由 playwright.config.ts 自动加载）
+# 2. 运行测试（自动从根目录 .env 加载 DB 凭证，网络地址默认 localhost）
 npx playwright test --ui            # 可视化调试
 pnpm run test:debug                 # 同上，快捷方式
 pnpm run test:api                   # 仅 API 测试（命令行）
 ```
 
-`playwright.config.ts` 启动时自动加载 `.env`，Docker 环境中 docker-compose.e2e.yml 直接注入环境变量，无需 `.env` 文件。
+`playwright.config.ts` 启动时自动加载根目录 `.env` 获取 DB 凭证，并设置 localhost 默认值。Docker 环境中 docker-compose.e2e.yml 直接注入环境变量，无需 `.env` 文件。
 
-**所有配置统一由 `helpers/config.ts` 从环境变量读取，不设代码默认值。** 缺失必需变量时会在启动阶段直接报错，不会静默回退。
+所有配置由 `helpers/config.ts` 从环境变量读取，`playwright.config.ts` 提供默认值。
 
 ## 架构
 

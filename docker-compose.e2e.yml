@@ -2,34 +2,34 @@ name: gateway-e2e
 
 services:
   test-postgres:
-    image: registry.cn-hangzhou.aliyuncs.com/lumina-gateway/postgres:16-alpine
+    image: ${POSTGRES_IMAGE}
     networks:
       - e2e-net
     ports:
       - "5434:5432"
     environment:
-      POSTGRES_USER: test
-      POSTGRES_PASSWORD: test
-      POSTGRES_DB: gateway_test
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     restart: "no"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U test"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 3s
       retries: 5
 
   test-clickhouse:
-    image: registry.cn-hangzhou.aliyuncs.com/lumina-gateway/clickhouse-server:26.3-alpine
+    image: ${CLICKHOUSE_IMAGE}
     networks:
       - e2e-net
     ports:
       - "8125:8123"
     environment:
-      CLICKHOUSE_USER: test
-      CLICKHOUSE_PASSWORD: test
-      CLICKHOUSE_DB: gateway_test
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
     restart: "no"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- 'http://127.0.0.1:8123/?user=test&password=test&query=SELECT+1' | grep -q 1"]
+      test: ["CMD-SHELL", "wget -qO- 'http://127.0.0.1:8123/?user=${CLICKHOUSE_USER}&password=${CLICKHOUSE_PASSWORD}&query=SELECT+1' | grep -q 1"]
       interval: 3s
       retries: 10
       start_period: 5s
@@ -55,14 +55,14 @@ services:
     environment:
       POSTGRES_HOST: test-postgres
       POSTGRES_PORT: 5432
-      POSTGRES_USER: test
-      POSTGRES_PASSWORD: test
-      POSTGRES_DB: gateway_test
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
       CLICKHOUSE_HOST: test-clickhouse
       CLICKHOUSE_PORT: 8123
-      CLICKHOUSE_USER: test
-      CLICKHOUSE_PASSWORD: test
-      CLICKHOUSE_DB: gateway_test
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
       GATEWAY_BASE_PATH: /gateway
     depends_on:
       test-postgres:
@@ -103,14 +103,14 @@ services:
       CHROME_NO_SANDBOX: "true"
       POSTGRES_HOST: test-postgres
       POSTGRES_PORT: 5432
-      POSTGRES_USER: test
-      POSTGRES_PASSWORD: test
-      POSTGRES_DB: gateway_test
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
       CLICKHOUSE_HOST: test-clickhouse
       CLICKHOUSE_PORT: 8123
-      CLICKHOUSE_USER: test
-      CLICKHOUSE_PASSWORD: test
-      CLICKHOUSE_DB: gateway_test
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
     volumes:
       - ./e2e/test-results-docker:/app/test-results
       - ./tools:/app/tools:ro
