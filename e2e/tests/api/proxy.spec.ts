@@ -1,9 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
 import { upstreamPayload, instancePayload } from "../../fixtures/test-data";
-
-const MOCK_UPSTREAM = process.env.MOCK_UPSTREAM_URL || "http://mock-upstream:8090";
-const BACKEND = process.env.API_BASE_URL || "http://backend:8000";
+import { BACKEND_URL, MOCK_UPSTREAM_URL, UPSTREAM_BASE_URL, pollUntilLogs } from "../../helpers/config";
 
 test.describe("Proxy Gateway", () => {
   test.beforeEach(async () => {
@@ -14,15 +12,15 @@ test.describe("Proxy Gateway", () => {
 
   async function setupProxy(
     authMode: "fixed" | "passthrough" = "passthrough",
-    baseUrl = MOCK_UPSTREAM,
+    baseUrl = UPSTREAM_BASE_URL,
   ) {
-    const upRes = await fetch(`${BACKEND}/api/admin/upstreams`, {
+    const upRes = await fetch(`${BACKEND_URL}/api/admin/upstreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(upstreamPayload({ base_url: baseUrl })),
     });
     const upstream = await upRes.json();
-    const instRes = await fetch(`${BACKEND}/api/admin/instances`, {
+    const instRes = await fetch(`${BACKEND_URL}/api/admin/instances`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(instancePayload(upstream.id, { auth_mode: authMode })),
@@ -32,15 +30,17 @@ test.describe("Proxy Gateway", () => {
   }
 
   async function proxyRequest(instance: any, path: string, opts: { headers?: Record<string, string>; body?: any; method?: string } = {}) {
-    return fetch(`${BACKEND}/gateway/${instance.pathPrefix}${path}`, {
-      method: opts.method || "POST",
+    const method = opts.method || "POST";
+    const hasBody = method !== "GET" && method !== "HEAD";
+    return fetch(`${BACKEND_URL}/gateway/${instance.pathPrefix}${path}`, {
+      method,
       headers: { "Content-Type": "application/json", ...opts.headers },
-      body: JSON.stringify(opts.body || { model: "gpt-4", messages: [{ role: "user", content: "hi" }] }),
+      ...(hasBody && { body: JSON.stringify(opts.body || { model: "gpt-4", messages: [{ role: "user", content: "hi" }] }) }),
     });
   }
 
   async function getMockUpstreamRequests() {
-    const res = await fetch(`${MOCK_UPSTREAM}/__control/requests`);
+    const res = await fetch(`${MOCK_UPSTREAM_URL}/__control/requests`);
     return res.json();
   }
 
@@ -81,7 +81,7 @@ test.describe("Proxy Gateway", () => {
   });
 
   test("[TC-P-upstream-error-500,E2E-PROXY-upstream-error] upstream error status is propagated via real HTTP", async () => {
-    await fetch(`${MOCK_UPSTREAM}/api/config/rules`, {
+    await fetch(`${MOCK_UPSTREAM_URL}/api/config/rules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -126,13 +126,7 @@ test.describe("Proxy Gateway", () => {
     });
 
     // Poll until ClickHouse async write completes
-    let logs: any = { total: 0, items: [] };
-    for (let i = 0; i < 15; i++) {
-      const logRes = await fetch(`${BACKEND}/api/admin/logs?page=1&page_size=10`);
-      logs = await logRes.json();
-      if (logs.total > 0) break;
-      await new Promise((r) => setTimeout(r, 200));
-    }
+    const logs = await pollUntilLogs("page=1&page_size=10");
     expect(logs.total).toBeGreaterThanOrEqual(1);
     const logEntry = logs.items[0];
     expect(logEntry.method).toBe("POST");
@@ -168,13 +162,7 @@ test.describe("Proxy Gateway", () => {
     expect(res.status).toBe(502);
 
     // Verify error was logged to ClickHouse
-    let logs: any = { total: 0, items: [] };
-    for (let i = 0; i < 15; i++) {
-      const logRes = await fetch(`${BACKEND}/api/admin/logs?page=1&page_size=10&status_code=502`);
-      logs = await logRes.json();
-      if (logs.total > 0) break;
-      await new Promise((r) => setTimeout(r, 200));
-    }
+    const logs = await pollUntilLogs("page=1&page_size=10&status_code=502");
     expect(logs.total).toBeGreaterThanOrEqual(1);
     expect(logs.items[0].error_msg).toBeTruthy();
   });

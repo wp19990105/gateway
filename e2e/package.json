@@ -4,9 +4,8 @@
   "type": "module",
   "packageManager": "pnpm@10.33.2",
   "scripts": {
-    "test": "npx playwright test",
     "test:api": "npx playwright test --project=api",
-    "test:ui": "npx playwright test --project=ui"
+    "test:debug": "npx playwright test --ui"
   },
   "dependencies": {
     "@clickhouse/client": "^1.10.0",

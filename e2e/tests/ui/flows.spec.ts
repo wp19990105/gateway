@@ -1,10 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
-
-const BACKEND = process.env.API_BASE_URL || "http://backend:8000";
+import { BACKEND_URL, UPSTREAM_BASE_URL, pollUntilLogs } from "../../helpers/config";
 
 async function fetchInstancePathPrefix(): Promise<string> {
-  const res = await fetch(`${BACKEND}/api/admin/instances`);
+  const res = await fetch(`${BACKEND_URL}/api/admin/instances`);
   const body = await res.json();
   return body[0]?.pathPrefix ?? "";
 }
@@ -34,7 +33,7 @@ test.describe("End-to-end business flow", () => {
     await page.locator(".ant-select").click();
     await page.waitForSelector(".ant-select-dropdown:not(.ant-select-dropdown-hidden)");
     await page.locator(".ant-select-item-option").filter({ hasText: "OpenAI" }).click();
-    await page.locator("#base_url").fill("http://mock-upstream:8090");
+    await page.locator("#base_url").fill(UPSTREAM_BASE_URL);
     await page.locator("#api_key").fill("sk-e2e-flow");
 
     // 提交
@@ -92,7 +91,7 @@ test.describe("End-to-end business flow", () => {
     const pathPrefix = await fetchInstancePathPrefix();
     expect(pathPrefix).toBeTruthy();
 
-    const proxyUrl = `${BACKEND}/gateway/${pathPrefix}/chat/completions`;
+    const proxyUrl = `${BACKEND_URL}/gateway/${pathPrefix}/chat/completions`;
     const proxyRes = await fetch(proxyUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -107,17 +106,8 @@ test.describe("End-to-end business flow", () => {
     // 4. 在日志审计页确认请求已记录
     // ============================
     // 等待 ClickHouse 写入（异步，最多等 3s）
-    let logFound = false;
-    for (let i = 0; i < 15; i++) {
-      const res = await fetch(`${BACKEND}/api/admin/logs?page=1&page_size=10`);
-      const body = await res.json();
-      if (body.total > 0) {
-        logFound = true;
-        break;
-      }
-      await new Promise((r) => setTimeout(r, 200));
-    }
-    expect(logFound).toBe(true);
+    const logBody = await pollUntilLogs("page=1&page_size=10");
+    expect(logBody.total).toBeGreaterThanOrEqual(1);
 
     // UI 页面确认
     await page.goto("/logs");

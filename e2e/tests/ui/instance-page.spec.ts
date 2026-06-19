@@ -1,16 +1,15 @@
 import { test, expect } from "@playwright/test";
 import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
-
-const BACKEND = process.env.API_BASE_URL || "http://backend:8000";
+import { BACKEND_URL, UPSTREAM_BASE_URL } from "../../helpers/config";
 
 async function seedUpstream(): Promise<string> {
-  const res = await fetch(`${BACKEND}/api/admin/upstreams`, {
+  const res = await fetch(`${BACKEND_URL}/api/admin/upstreams`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       name: "E2E Upstream for Instance",
       protocol: "openai",
-      base_url: "http://mock-upstream:8090",
+      base_url: UPSTREAM_BASE_URL,
       api_key: "sk-test",
     }),
   });
@@ -19,7 +18,7 @@ async function seedUpstream(): Promise<string> {
 }
 
 async function seedInstance(upstreamId: string, name: string): Promise<void> {
-  await fetch(`${BACKEND}/api/admin/instances`, {
+  await fetch(`${BACKEND_URL}/api/admin/instances`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

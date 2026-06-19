@@ -1,8 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
-
-const BACKEND = process.env.API_BASE_URL || "http://backend:8000";
-const MOCK_UPSTREAM = process.env.MOCK_UPSTREAM_URL || "http://mock-upstream:8090";
+import { BACKEND_URL, UPSTREAM_BASE_URL, pollUntilLogs } from "../../helpers/config";
 
 test.describe("Log Page UI", () => {
   test.beforeEach(async () => {
@@ -12,19 +10,19 @@ test.describe("Log Page UI", () => {
   });
 
   async function seedLogData(): Promise<void> {
-    const upRes = await fetch(`${BACKEND}/api/admin/upstreams`, {
+    const upRes = await fetch(`${BACKEND_URL}/api/admin/upstreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: "Log Upstream",
         protocol: "openai",
-        base_url: MOCK_UPSTREAM,
+        base_url: UPSTREAM_BASE_URL,
         api_key: "sk-test",
       }),
     });
     const upstream = await upRes.json();
 
-    const instRes = await fetch(`${BACKEND}/api/admin/instances`, {
+    const instRes = await fetch(`${BACKEND_URL}/api/admin/instances`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -36,7 +34,7 @@ test.describe("Log Page UI", () => {
     const instance = await instRes.json();
 
     await fetch(
-      `${BACKEND}/gateway/${instance.pathPrefix}/chat/completions`,
+      `${BACKEND_URL}/gateway/${instance.pathPrefix}/chat/completions`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -45,28 +43,23 @@ test.describe("Log Page UI", () => {
     );
 
     // Wait for ClickHouse
-    for (let i = 0; i < 15; i++) {
-      const res = await fetch(`${BACKEND}/api/admin/logs?page=1&page_size=10`);
-      const body = await res.json();
-      if (body.total > 0) break;
-      await new Promise((r) => setTimeout(r, 200));
-    }
+    await pollUntilLogs("page=1&page_size=10");
   }
 
   async function seedInstanceForDropdown(): Promise<void> {
-    const upRes = await fetch(`${BACKEND}/api/admin/upstreams`, {
+    const upRes = await fetch(`${BACKEND_URL}/api/admin/upstreams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: "Log Instance Upstream",
         protocol: "openai",
-        base_url: MOCK_UPSTREAM,
+        base_url: UPSTREAM_BASE_URL,
         api_key: "sk-test",
       }),
     });
     const upstream = await upRes.json();
 
-    await fetch(`${BACKEND}/api/admin/instances`, {
+    await fetch(`${BACKEND_URL}/api/admin/instances`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

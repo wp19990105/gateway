@@ -1,4 +1,15 @@
 import { defineConfig } from "@playwright/test";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Auto-load .env for local debugging (Docker uses compose env vars instead)
+const __dirname = dirname(fileURLToPath(import.meta.url));
+try { process.loadEnvFile(resolve(__dirname, ".env")); } catch { /* optional */ }
+
+const chromeArgs =
+  process.env.CHROME_NO_SANDBOX === "true"
+    ? ["--no-sandbox", "--disable-setuid-sandbox"]
+    : undefined;
 
 export default defineConfig({
   testDir: "./tests",
@@ -13,18 +24,16 @@ export default defineConfig({
       name: "api",
       testDir: "./tests/api",
       use: {
-        baseURL: process.env.API_BASE_URL || "http://backend:8000",
+        baseURL: process.env.API_BASE_URL,
       },
     },
     {
       name: "ui",
       testDir: "./tests/ui",
       use: {
-        baseURL: process.env.UI_BASE_URL || "http://frontend:80",
+        baseURL: process.env.UI_BASE_URL,
         browserName: "chromium",
-        launchOptions: {
-          args: ["--no-sandbox", "--disable-setuid-sandbox"],
-        },
+        ...(chromeArgs ? { launchOptions: { args: chromeArgs } } : {}),
       },
     },
   ],

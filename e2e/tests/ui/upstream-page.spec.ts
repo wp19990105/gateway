@@ -1,10 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { resetAll, clearMockUpstreamRequests, resetMockRules } from "../../helpers/db";
-
-const BACKEND = process.env.API_BASE_URL || "http://backend:8000";
+import { BACKEND_URL, UPSTREAM_BASE_URL } from "../../helpers/config";
 
 async function createUpstreamViaApi(data: Record<string, unknown>) {
-  const res = await fetch(`${BACKEND}/api/admin/upstreams`, {
+  const res = await fetch(`${BACKEND_URL}/api/admin/upstreams`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
@@ -35,7 +34,7 @@ test.describe("Upstream Page UI", () => {
     await page.waitForSelector(".ant-select-dropdown");
     await page.locator(".ant-select-item-option").filter({ hasText: "OpenAI" }).click();
     await page.waitForSelector(".ant-select-dropdown", { state: "hidden" }).catch(() => {});
-    await page.locator("#base_url").fill("http://mock-upstream:8090");
+    await page.locator("#base_url").fill(UPSTREAM_BASE_URL);
     await page.locator("#api_key").fill("sk-ui-test");
 
     await page.getByRole("button", { name: "确 定" }).click();

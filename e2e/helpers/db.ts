@@ -1,25 +1,38 @@
 import pg from "pg";
 import { createClient } from "@clickhouse/client";
+import {
+  PG_HOST,
+  PG_PORT,
+  PG_USER,
+  PG_PASSWORD,
+  PG_DB,
+  CH_HOST,
+  CH_PORT,
+  CH_USER,
+  CH_PASSWORD,
+  CH_DB,
+  MOCK_UPSTREAM_URL,
+} from "./config";
 
 const { Client: PgClient } = pg;
 
 function getPgClient() {
   return new PgClient({
-    host: process.env.POSTGRES_HOST || "test-postgres",
-    port: parseInt(process.env.POSTGRES_PORT || "5432", 10),
-    user: process.env.POSTGRES_USER || "test",
-    password: process.env.POSTGRES_PASSWORD || "test",
-    database: process.env.POSTGRES_DB || "gateway_test",
+    host: PG_HOST,
+    port: PG_PORT,
+    user: PG_USER,
+    password: PG_PASSWORD,
+    database: PG_DB,
     connectionTimeoutMillis: 5000,
   });
 }
 
 function getChClient() {
   return createClient({
-    host: `http://${process.env.CLICKHOUSE_HOST || "test-clickhouse"}:${process.env.CLICKHOUSE_PORT || "8123"}`,
-    username: process.env.CLICKHOUSE_USER || "test",
-    password: process.env.CLICKHOUSE_PASSWORD || "test",
-    database: process.env.CLICKHOUSE_DB || "gateway_test",
+    host: `http://${CH_HOST}:${CH_PORT}`,
+    username: CH_USER,
+    password: CH_PASSWORD,
+    database: CH_DB,
   });
 }
 
@@ -55,13 +68,9 @@ export async function resetAll(): Promise<void> {
 }
 
 export async function clearMockUpstreamRequests(): Promise<void> {
-  const baseUrl =
-    process.env.MOCK_UPSTREAM_URL || "http://mock-upstream:8090";
-  await fetch(`${baseUrl}/__control/requests`, { method: "DELETE" });
+  await fetch(`${MOCK_UPSTREAM_URL}/__control/requests`, { method: "DELETE" });
 }
 
 export async function resetMockRules(): Promise<void> {
-  const baseUrl =
-    process.env.MOCK_UPSTREAM_URL || "http://mock-upstream:8090";
-  await fetch(`${baseUrl}/api/config/rules`, { method: "DELETE" });
+  await fetch(`${MOCK_UPSTREAM_URL}/api/config/rules`, { method: "DELETE" });
 }

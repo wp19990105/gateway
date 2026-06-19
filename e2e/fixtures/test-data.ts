@@ -1,3 +1,5 @@
+import { UPSTREAM_BASE_URL } from "../helpers/config";
+
 export interface UpstreamData {
   name: string;
   protocol: "openai" | "anthropic";
@@ -15,7 +17,7 @@ export function upstreamPayload(overrides?: Partial<UpstreamData>): UpstreamData
   return {
     name: "E2E Test Upstream",
     protocol: "openai",
-    base_url: "http://mock-upstream:8090",
+    base_url: UPSTREAM_BASE_URL,
     api_key: "sk-test-key-12345",
     ...overrides,
   };
