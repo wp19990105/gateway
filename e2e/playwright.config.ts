@@ -33,6 +33,8 @@ const chromeArgs =
 export default defineConfig({
   testDir: "./tests",
   timeout: 30000,
+  reporter: [["list"], ["html", { outputFolder: "playwright-report" }]],
+  outputDir: "test-results",
   expect: { timeout: 10000 },
   workers: 1,
   globalSetup: "./helpers/global-setup.ts",

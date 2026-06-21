@@ -59,10 +59,6 @@ mock-upstream:8090 → Fastify
 - 请求记录仅保存在内存中（重启丢失）
 - 启动时自动从 `data/config.json` 恢复配置
 
-## 旧版实现
-
-`server.ts` 是原始的零依赖 `node:http` 实现（187 行），使用 `node --experimental-strip-types` 运行。当前以 `src/` 下的 Fastify 版本为准，`server.ts` 仅作保留参考。
-
 ## 重要注意事项
 
 - **包管理器**：使用 pnpm（`pnpm-lock.yaml`）

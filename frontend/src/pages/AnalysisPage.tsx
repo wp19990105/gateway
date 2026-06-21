@@ -1,110 +1,59 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Layout, Menu, Table, Button, Drawer, message, Pagination, Empty } from 'antd';
 import { BarChartOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { TablePaginationConfig } from 'antd';
-import { getInstances, getInstanceSessions, getSessionRequests, getLogDetail } from '../services/api';
-import type { Instance, SessionSummary, LogEntry, LogDetail } from '../types';
+import { useSessions } from '../hooks/useSessions';
+import type { SessionSummary } from '../types';
 import LogDetailDrawer from '../components/LogDetailDrawer';
 
 const { Sider, Content } = Layout;
 
 const AnalysisPage = () => {
-  const [instances, setInstances] = useState<Instance[]>([]);
-  const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
-  const [sessions, setSessions] = useState<SessionSummary[]>([]);
-  const [sessionsLoading, setSessionsLoading] = useState(false);
-  const [sessionsPagination, setSessionsPagination] = useState({ current: 1, pageSize: 20, total: 0 });
-  const fetchSeqRef = useRef(0);
+  const {
+    instances,
+    loading,
+    error,
+    selectedInstanceId,
+    setSelectedInstanceId,
+    sessions,
+    sessionsLoading,
+    sessionsPagination,
+    fetchSessions,
+    requests,
+    requestsPagination,
+    fetchSessionRequests,
+    requestDetail,
+    requestDetailLoading,
+    fetchRequestDetail,
+  } = useSessions();
 
   // Session detail drawer
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
-  const [requests, setRequests] = useState<LogEntry[]>([]);
-
-  // Request detail within drawer
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
-  const [requestDetail, setRequestDetail] = useState<LogDetail | null>(null);
-  const [requestDetailLoading, setRequestDetailLoading] = useState(false);
-  const [requestsPagination, setRequestsPagination] = useState({ current: 1, pageSize: 100, total: 0 });
 
-  useEffect(() => {
-    getInstances()
-      .then((res) => {
-        const analysisInstances = res.data.filter((i) => i.analysisConfig?.enabled);
-        setInstances(analysisInstances);
-        if (analysisInstances.length > 0) {
-          setSelectedInstanceId(analysisInstances[0].pathPrefix);
-        }
-      })
-      .catch(() => message.error('加载实例失败'));
-  }, []);
+  if (error) {
+    message.error(error);
+  }
 
-  useEffect(() => {
-    if (selectedInstanceId) {
-      setDrawerOpen(false);
-      setSelectedSessionId(null);
-      setSelectedRequestId(null);
-      setRequestDetail(null);
-      fetchSessions(1, 20);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedInstanceId]);
-
-  const fetchSessions = async (page = 1, pageSize = 20) => {
-    if (!selectedInstanceId) return;
-    const seq = ++fetchSeqRef.current;
-    setSessions([]);
-    setSessionsLoading(true);
-    try {
-      const res = await getInstanceSessions(selectedInstanceId, { page, page_size: pageSize });
-      if (seq !== fetchSeqRef.current) return;
-      setSessions(res.data.items);
-      setSessionsPagination({ current: page, pageSize, total: res.data.total });
-    } catch {
-      if (seq !== fetchSeqRef.current) return;
-      setSessions([]);
-      message.error('加载会话列表失败');
-    } finally {
-      if (seq === fetchSeqRef.current) {
-        setSessionsLoading(false);
-      }
-    }
+  const handleInstanceChange = (id: string) => {
+    setDrawerOpen(false);
+    setSelectedSessionId(null);
+    setSelectedRequestId(null);
+    setSelectedInstanceId(id);
   };
 
-  const openSessionDetail = async (session: SessionSummary) => {
+  const openSessionDetail = (session: SessionSummary) => {
     setSelectedSessionId(session.session_id);
     setDrawerOpen(true);
     setSelectedRequestId(null);
-    setRequestDetail(null);
     fetchSessionRequests(session.session_id);
-  };
-
-  const fetchSessionRequests = async (sessionId: string, page = 1, pageSize = 100) => {
-    if (!selectedInstanceId) return;
-    try {
-      const res = await getSessionRequests(sessionId, selectedInstanceId, { page, page_size: pageSize });
-      setRequests(res.data.items);
-      setRequestsPagination({ current: page, pageSize, total: res.data.total });
-      if (res.data.items.length > 0 && page === 1) {
-        selectRequest(res.data.items[0].request_id);
-      }
-    } catch {
-      message.error('加载请求列表失败');
-    }
   };
 
   const selectRequest = async (requestId: string) => {
     setSelectedRequestId(requestId);
-    setRequestDetailLoading(true);
-    try {
-      const res = await getLogDetail(requestId);
-      setRequestDetail(res.data);
-    } catch {
-      message.error('加载请求详情失败');
-    } finally {
-      setRequestDetailLoading(false);
-    }
+    await fetchRequestDetail(requestId);
   };
 
   const handleSessionsTableChange = (pag: TablePaginationConfig) => {
@@ -114,14 +63,24 @@ const AnalysisPage = () => {
   const sessionColumns: ColumnsType<SessionSummary> = [
     { title: 'Session ID', dataIndex: 'session_id', ellipsis: true, width: 200 },
     { title: '请求数量', dataIndex: 'request_count', width: 100 },
-    { title: '首次请求时间', dataIndex: 'first_request_at', render: (v: string) => {
-      const d = new Date(v);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
-    }, width: 180 },
-    { title: '最后请求时间', dataIndex: 'last_request_at', render: (v: string) => {
-      const d = new Date(v);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
-    }, width: 180 },
+    {
+      title: '首次请求时间',
+      dataIndex: 'first_request_at',
+      render: (v: string) => {
+        const d = new Date(v);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+      },
+      width: 180,
+    },
+    {
+      title: '最后请求时间',
+      dataIndex: 'last_request_at',
+      render: (v: string) => {
+        const d = new Date(v);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+      },
+      width: 180,
+    },
     {
       title: '操作',
       key: 'action',
@@ -143,7 +102,7 @@ const AnalysisPage = () => {
         <Menu
           mode="inline"
           selectedKeys={selectedInstanceId ? [selectedInstanceId] : []}
-          onClick={({ key }) => setSelectedInstanceId(key)}
+          onClick={({ key }) => handleInstanceChange(key)}
           items={instances.map((i) => ({
             key: i.pathPrefix,
             icon: <BarChartOutlined />,
@@ -152,7 +111,9 @@ const AnalysisPage = () => {
         />
       </Sider>
       <Content style={{ padding: '16px 24px', overflow: 'auto' }}>
-        {instances.length === 0 ? (
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: 80 }}>加载中...</div>
+        ) : instances.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 80 }}>
             <Empty description="暂无可分析的实例，请先在实例配置中启用分析功能" />
           </div>
@@ -183,7 +144,6 @@ const AnalysisPage = () => {
             setDrawerOpen(false);
             setSelectedSessionId(null);
             setSelectedRequestId(null);
-            setRequestDetail(null);
           }}
           closable={{ placement: 'end' }}
         >

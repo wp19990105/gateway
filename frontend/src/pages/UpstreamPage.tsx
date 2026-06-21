@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Table, Button, Modal, Form, Input, Select, Space, message, Popconfirm } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { getUpstreams, createUpstream, updateUpstream, deleteUpstream } from '../services/api';
+import { useUpstreams } from '../hooks/useUpstreams';
 import type { Upstream } from '../types';
 
 interface UpstreamFormValues {
@@ -12,21 +12,17 @@ interface UpstreamFormValues {
 }
 
 const UpstreamPage = () => {
-  const [data, setData] = useState<Upstream[]>([]);
+  const { upstreams, loading, error, fetchUpstreams, create, update, remove } =
+    useUpstreams();
+
   const [modalVisible, setModalVisible] = useState(false);
   const [editingRecord, setEditingRecord] = useState<Upstream | null>(null);
   const [form] = Form.useForm<UpstreamFormValues>();
 
-  const fetchData = async () => {
-    try {
-      const res = await getUpstreams();
-      setData(res.data);
-    } catch {
-      message.error("加载失败");
-    }
-  };
-
-  useEffect(() => { fetchData(); }, []);
+  // 显示 API 错误
+  if (error) {
+    message.error(error);
+  }
 
   const openCreate = () => {
     setEditingRecord(null);
@@ -40,7 +36,7 @@ const UpstreamPage = () => {
       name: record.name,
       protocol: record.protocol,
       base_url: record.baseUrl,
-      api_key: record.apiKey || "",
+      api_key: record.apiKey || '',
     });
     setModalVisible(true);
   };
@@ -49,26 +45,26 @@ const UpstreamPage = () => {
     try {
       const values = await form.validateFields();
       if (editingRecord) {
-        await updateUpstream(editingRecord.id, values);
+        await update(editingRecord.id, values);
         message.success('更新成功');
       } else {
-        await createUpstream(values);
+        await create(values);
         message.success('创建成功');
       }
       setModalVisible(false);
-      fetchData();
+      fetchUpstreams();
     } catch {
-      message.error("操作失败");
+      message.error('操作失败');
     }
   };
 
   const handleDelete = async (id: number) => {
     try {
-      await deleteUpstream(id);
+      await remove(id);
       message.success('删除成功');
-      fetchData();
+      fetchUpstreams();
     } catch {
-      message.error("删除失败");
+      message.error('删除失败');
     }
   };
 
@@ -87,14 +83,14 @@ const UpstreamPage = () => {
             <Button type="link" danger>删除</Button>
           </Popconfirm>
         </Space>
-      )
-    }
+      ),
+    },
   ];
 
   return (
     <div>
       <Button type="primary" onClick={openCreate} style={{ marginBottom: 16 }}>添加上游 LLM</Button>
-      <Table columns={columns} dataSource={data} rowKey="id" />
+      <Table columns={columns} dataSource={upstreams} rowKey="id" loading={loading} />
       <Modal
         title={editingRecord ? '编辑上游' : '创建上游'}
         open={modalVisible}

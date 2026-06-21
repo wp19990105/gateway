@@ -20,6 +20,5 @@
 
 - docs/test-specs/api/proxy/proxy-gateway.md这个文档没有记录测试用的请求头、请求体内容
 - spec类的需求、技术方案、测试方案似乎可以合在一起
-- 各级的README.md考虑删除
-- playwright似乎没有输出测试报告
 - 域名解析报错网关自动重试
+- 添加在线文档功能、用户与登录功能

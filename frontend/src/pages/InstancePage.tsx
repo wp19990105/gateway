@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Table, Button, Modal, Form, Input, Select, Switch, Space, message, Popconfirm, Tooltip, Drawer, Typography, theme } from 'antd';
 import { CopyOutlined, BugOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
-import { getInstances, createInstance, updateInstance, deleteInstance } from '../services/api';
-import { getUpstreams } from '../services/api';
-import type { Instance, Upstream } from '../types';
+import { useInstances } from '../hooks/useInstances';
+import type { Instance } from '../types';
 
 interface InstanceFormValues {
   name: string;
@@ -16,25 +15,18 @@ interface InstanceFormValues {
 
 const InstancePage = () => {
   const { token } = theme.useToken();
-  const [data, setData] = useState<Instance[]>([]);
-  const [upstreams, setUpstreams] = useState<Upstream[]>([]);
+  const { instances, upstreams, loading, error, fetchData, create, update, remove } =
+    useInstances();
+
   const [modalVisible, setModalVisible] = useState(false);
   const [editingRecord, setEditingRecord] = useState<Instance | null>(null);
   const [form] = Form.useForm<InstanceFormValues>();
   const [debugDrawerOpen, setDebugDrawerOpen] = useState(false);
   const [debugInstance, setDebugInstance] = useState<Instance | null>(null);
 
-  const fetchData = async () => {
-    try {
-      const [instancesRes, upstreamsRes] = await Promise.all([getInstances(), getUpstreams()]);
-      setData(instancesRes.data);
-      setUpstreams(upstreamsRes.data);
-    } catch {
-      message.error("加载失败");
-    }
-  };
-
-  useEffect(() => { fetchData(); }, []);
+  if (error) {
+    message.error(error);
+  }
 
   const openCreate = () => {
     setEditingRecord(null);
@@ -66,39 +58,39 @@ const InstancePage = () => {
           : { enabled: false },
       };
       if (editingRecord) {
-        await updateInstance(editingRecord.id, payload);
+        await update(editingRecord.id, payload);
         message.success('更新成功');
       } else {
-        await createInstance(payload);
+        await create(payload);
         message.success('创建成功');
       }
       setModalVisible(false);
       fetchData();
     } catch {
-      message.error("操作失败");
+      message.error('操作失败');
     }
   };
 
   const handleDelete = async (id: number) => {
     try {
-      await deleteInstance(id);
+      await remove(id);
       message.success('删除成功');
       fetchData();
     } catch {
-      message.error("删除失败");
+      message.error('删除失败');
     }
   };
 
   const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      message.success("已复制");
+      message.success('已复制');
     } catch {
-      message.error("复制失败，请手动复制");
+      message.error('复制失败，请手动复制');
     }
   };
 
-  const getUpstream = (instance: Instance) => upstreams.find(u => u.id === instance.upstreamId);
+  const getUpstream = (instance: Instance) => upstreams.find((u) => u.id === instance.upstreamId);
 
   const buildGatewayUrl = (instance: Instance) => {
     const upstream = getUpstream(instance);
@@ -138,16 +130,17 @@ const InstancePage = () => {
 
   const columns: ColumnsType<Instance> = [
     { title: '名称', dataIndex: 'name' },
-    { title: '关联上游', render: (_, r) => upstreams.find(u => u.id === r.upstreamId)?.name || '-' },
-    { title: '认证方式', dataIndex: 'authMode', render: (v: string) => v === 'fixed' ? '固定 Key' : '透传 Key' },
+    { title: '关联上游', render: (_, r) => upstreams.find((u) => u.id === r.upstreamId)?.name || '-' },
+    { title: '认证方式', dataIndex: 'authMode', render: (v: string) => (v === 'fixed' ? '固定 Key' : '透传 Key') },
     {
       title: '访问地址',
       dataIndex: 'pathPrefix',
       render: (text: string, record: Instance) => {
         const url = buildGatewayUrl(record);
-        const displayPath = getUpstream(record)?.protocol === 'openai'
-          ? `/gateway/${text}/v1/`
-          : `/gateway/${text}/`;
+        const displayPath =
+          getUpstream(record)?.protocol === 'openai'
+            ? `/gateway/${text}/v1/`
+            : `/gateway/${text}/`;
         return (
           <Space>
             <span>{displayPath}</span>
@@ -156,10 +149,10 @@ const InstancePage = () => {
             </Tooltip>
           </Space>
         );
-      }
+      },
     },
     { title: '最近30天请求数', dataIndex: 'requestCount30d' },
-    { title: '最近请求时间', dataIndex: 'lastRequestAt', render: (v: string | null) => v ? new Date(v).toLocaleString() : '-' },
+    { title: '最近请求时间', dataIndex: 'lastRequestAt', render: (v: string | null) => (v ? new Date(v).toLocaleString() : '-') },
     { title: '创建时间', dataIndex: 'createdAt', render: (v: string) => new Date(v).toLocaleString() },
     {
       title: '操作',
@@ -171,14 +164,14 @@ const InstancePage = () => {
             <Button type="link" danger>删除</Button>
           </Popconfirm>
         </Space>
-      )
-    }
+      ),
+    },
   ];
 
   return (
     <div>
       <Button type="primary" onClick={openCreate} style={{ marginBottom: 16 }}>创建网关实例</Button>
-      <Table columns={columns} dataSource={data} rowKey="id" />
+      <Table columns={columns} dataSource={instances} rowKey="id" loading={loading} />
       <Modal
         title={editingRecord ? '编辑实例' : '创建实例'}
         open={modalVisible}
@@ -194,7 +187,7 @@ const InstancePage = () => {
           <Form.Item name="upstream_id" label="关联上游 LLM" rules={[{ required: true, message: '请选择关联上游' }]}>
             <Select
               placeholder="选择上游"
-              options={upstreams.map(u => ({ value: u.id, label: `${u.name} (${u.protocol})` }))}
+              options={upstreams.map((u) => ({ value: u.id, label: `${u.name} (${u.protocol})` }))}
             />
           </Form.Item>
           <Form.Item name="auth_mode" label="认证方式" rules={[{ required: true, message: '请选择认证方式' }]}>

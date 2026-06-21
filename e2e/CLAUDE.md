@@ -52,11 +52,14 @@ pnpm run test:api                   # 仅 API 测试（命令行）
 
 ## mock-upstream 交互
 
-mock-upstream 是可编程的模拟 LLM 服务器，用于替代真实 LLM 提供商。E2E 测试通过控制 API 操控它：
+mock-upstream 是可编程的模拟 LLM 服务器，用于替代真实 LLM 提供商。E2E 测试通过以下 API 操控它：
 
-- `POST /__control/responses` — 配置响应规则（状态码、延迟、响应体）
-- `GET /__control/requests` — 断言请求头是否正确转发（验证 Authorization 等头部）
-- `DELETE /__control/requests` — 在测试之间重置状态
+- `GET /__control/health` — 健康检查
+- `GET /__control/requests` — 获取已记录的请求，用于断言请求头是否正确转发
+- `DELETE /__control/requests` — 清空请求记录，在测试之间重置状态
+- `POST /api/config/rules` — 配置响应规则（状态码、延迟、响应体）
+- `DELETE /api/config/rules` — 删除所有规则，重置为默认响应
+- `PUT /api/config/default` — 设置默认响应内容
 
 mock-upstream 详情见 `mock-upstream/CLAUDE.md`。
 

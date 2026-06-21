@@ -65,7 +65,7 @@ async function runMigrations(ch: ClickHouseClient): Promise<void> {
 
 export async function initClickHouse(): Promise<void> {
   client = createClient({
-    host: `http://${settings.clickhouseHost}:${settings.clickhousePort}`,
+    url: `http://${settings.clickhouseHost}:${settings.clickhousePort}`,
     username: settings.clickhouseUser,
     password: settings.clickhousePassword,
     database: settings.clickhouseDb,
