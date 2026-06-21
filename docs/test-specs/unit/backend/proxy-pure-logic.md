@@ -15,6 +15,8 @@
 | `decodeRequestBody` | `src/utils/proxy-helpers.ts` | 解码 Buffer 请求体为字符串 |
 | `filterResponseHeaders` | `src/utils/proxy-helpers.ts` | 过滤响应头 |
 | `formatProxyError` | `src/utils/proxy-helpers.ts` | 格式化代理错误信息 |
+| `isTransientError` | `src/utils/proxy-helpers.ts` | 判断是否为瞬时 DNS 错误（EAI_AGAIN） |
+| `fetchWithRetry` | `src/utils/proxy-helpers.ts` | 带瞬时错误重试的 fetch 封装 |
 | `extractSessionId` | `src/utils/proxy-helpers.ts` | 从请求头提取会话 ID |
 | `maskApiKey` | `src/routes/admin.ts` | API Key 掩码为固定字符串 |
 | `maskUpstreamApiKey` | `src/routes/admin.ts` | 掩码上游对象中的 apiKey 字段 |
@@ -79,7 +81,27 @@
 | UT-BE-PROXY-error-connection | 连接错误 | fetch failed | statusCode 502，含错误消息 |
 | UT-BE-PROXY-error-unknown | 未知错误 | 非 Error 对象 | statusCode 502，含 "Unknown error" |
 
-### 2.8 extractSessionId
+### 2.8 isTransientError
+
+| 编号 | 场景 | 输入 | 预期输出 |
+|---|---|---|---|
+| UT-BE-PROXY-retry-detects-eai-again | 检测 cause 中的 EAI_AGAIN | cause=new Error("getaddrinfo EAI_AGAIN ...") | true |
+| UT-BE-PROXY-retry-detects-eai-again-msg | 检测根消息中的 EAI_AGAIN | Error("getaddrinfo EAI_AGAIN ...") | true |
+| UT-BE-PROXY-retry-non-transient-enotfound | ENOTFOUND 非瞬时 | cause=new Error("getaddrinfo ENOTFOUND ...") | false |
+| UT-BE-PROXY-retry-non-transient-refused | ECONNREFUSED 非瞬时 | cause=new Error("connect ECONNREFUSED ...") | false |
+| UT-BE-PROXY-retry-non-transient-non-error | 非 Error 输入 | "string" / null | false |
+
+### 2.9 fetchWithRetry
+
+| 编号 | 场景 | 输入 | 预期输出 |
+|---|---|---|---|
+| UT-BE-PROXY-retry-success-once | 首次成功无重试 | 正常响应 | 返回 200，fetch 调用 1 次 |
+| UT-BE-PROXY-retry-dns-recover | EAI_AGAIN 后重试成功 | 第 1 次 EAI_AGAIN，第 2 次 200 | 返回 200，fetch 调用 2 次 |
+| UT-BE-PROXY-retry-dns-exhausted | EAI_AGAIN 重试耗尽 | 始终 EAI_AGAIN，retryCount=1 | 抛出错误，fetch 调用 2 次 |
+| UT-BE-PROXY-retry-skip-non-transient | 非瞬时错误不重试 | ENOTFOUND | 抛出错误，fetch 调用 1 次 |
+| UT-BE-PROXY-retry-skip-timeout | 超时不重试 | TimeoutError | 抛出超时，fetch 调用 1 次 |
+
+### 2.10 extractSessionId
 
 | 编号 | 场景 | 输入 | 预期输出 |
 |---|---|---|---|
@@ -88,7 +110,7 @@
 | UT-BE-PROXY-session-null-config | 配置为 null | config=null | "" |
 | UT-BE-PROXY-session-array | 头值为数组 | 取第一项 | "sess-1" |
 
-### 2.9 工具函数
+### 2.11 工具函数
 
 | 编号 | 场景 | 输入 | 预期输出 |
 |---|---|---|---|

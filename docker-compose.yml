@@ -53,6 +53,7 @@ services:
       CLICKHOUSE_DB: ${CLICKHOUSE_DB}
       GATEWAY_BASE_PATH: ${GATEWAY_BASE_PATH}
       UPSTREAM_TIMEOUT_MS: ${UPSTREAM_TIMEOUT_MS}
+      UPSTREAM_RETRY_COUNT: ${UPSTREAM_RETRY_COUNT}
     depends_on:
       postgres:
         condition: service_healthy

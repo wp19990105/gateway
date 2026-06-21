@@ -91,7 +91,26 @@ backend:8000 → Fastify
 
 ## Docs-as-Code（项目文档）
 
-本项目采用 **Docs-as-Code** 理念：文档与代码同等对待——版本化、随代码同步更新、通过 PR 评审。**改了代码就要检查关联文档是否需要同步更新**。
+本项目采用 **Docs-as-Code** 理念：文档与代码同等对待——版本化、随代码同步更新、通过 PR 评审。
+
+### ⚠️ 硬性规则：改了代码必须同步文档
+
+**每一次代码变更（不论大小）都必须检查关联文档是否需要同步更新。** 这是强制要求，没有例外。
+
+代码改动完成后，按以下清单检查：
+
+```
+□ 是否涉及新的环境变量？     → 更新 .env.example + docker-compose + 配置文件文档
+□ 是否修改了 API 路由/接口？  → 更新需求文档 + Swagger 会自动同步
+□ 是否修改了代理/转发逻辑？  → 更新 docs/tech-specs/proxy/runtime.md
+□ 是否修改了前端页面？       → 更新 docs/requirements/observability/ 相关文档
+□ 是否新增了测试用例？       → 更新 docs/test-specs/ 对应测试方案文档
+□ 是否新增了函数/工具？      → 更新 docs/test-specs/unit/ 的函数清单
+□ 是否修改了数据库 schema？  → 更新架构文档 + 生成迁移文件
+□ 是否修改了 Docker 配置？   → 更新 docker-compose 文件 + docs/architecture/
+```
+
+**可以在改动前或改动过程中调用 `sync-docs` skill 帮助识别需要同步的文档。**
 
 [docs/](docs/) 按 **需求→技术方案→测试方案→架构→决策** 五层组织，Claude 执行任务时按需加载，不要全量读取。入口文件 [docs/docs-guide.md](docs/docs-guide.md) 包含完整维护规范与索引。
 

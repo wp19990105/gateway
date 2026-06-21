@@ -13,6 +13,7 @@ const settings = {
 
   gatewayBasePath: process.env.GATEWAY_BASE_PATH || "/gateway",
   upstreamTimeoutMs: parseInt(process.env.UPSTREAM_TIMEOUT_MS || "240000", 10),
+  upstreamRetryCount: parseInt(process.env.UPSTREAM_RETRY_COUNT || "2", 10),
 } as const;
 
 export const DATABASE_URL = `postgresql://${settings.postgresUser}:${settings.postgresPassword}@${settings.postgresHost}:${settings.postgresPort}/${settings.postgresDb}`;

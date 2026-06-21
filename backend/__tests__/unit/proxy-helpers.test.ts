@@ -7,6 +7,8 @@ import {
   decodeRequestBody,
   filterResponseHeaders,
   formatProxyError,
+  fetchWithRetry,
+  isTransientError,
   extractSessionId,
 } from "../../src/utils/proxy-helpers";
 
@@ -178,6 +180,100 @@ describe("formatProxyError", () => {
     const result = formatProxyError("something went wrong", "https://api.openai.com/v1");
     expect(result.statusCode).toBe(502);
     expect(result.errorMsg).toContain("Unknown error");
+  });
+});
+
+describe("isTransientError", () => {
+  it("[UT-BE-PROXY-retry-detects-eai-again] detects EAI_AGAIN from cause", () => {
+    const err = new Error("fetch failed");
+    (err as any).cause = new Error("getaddrinfo EAI_AGAIN api.deepseek.com");
+    expect(isTransientError(err)).toBe(true);
+  });
+
+  it("[UT-BE-PROXY-retry-detects-eai-again-msg] detects EAI_AGAIN from root message", () => {
+    const err = new Error("getaddrinfo EAI_AGAIN api.deepseek.com");
+    expect(isTransientError(err)).toBe(true);
+  });
+
+  it("[UT-BE-PROXY-retry-non-transient-enotfound] returns false for ENOTFOUND", () => {
+    const err = new Error("fetch failed");
+    (err as any).cause = new Error("getaddrinfo ENOTFOUND api.deepseek.com");
+    expect(isTransientError(err)).toBe(false);
+  });
+
+  it("[UT-BE-PROXY-retry-non-transient-refused] returns false for ECONNREFUSED", () => {
+    const err = new Error("fetch failed");
+    (err as any).cause = new Error("connect ECONNREFUSED 127.0.0.1:8080");
+    expect(isTransientError(err)).toBe(false);
+  });
+
+  it("[UT-BE-PROXY-retry-non-transient-non-error] returns false for non-Error input", () => {
+    expect(isTransientError("string error")).toBe(false);
+    expect(isTransientError(null)).toBe(false);
+  });
+});
+
+describe("fetchWithRetry", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("[UT-BE-PROXY-retry-success-once] succeeds on first attempt without retry", async () => {
+    const mockFetch = vi.fn().mockResolvedValue(new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", mockFetch);
+
+    const result = await fetchWithRetry("https://api.example.com", {}, 5000, 2);
+    expect(result.status).toBe(200);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("[UT-BE-PROXY-retry-dns-recover] retries on EAI_AGAIN and succeeds on second attempt", async () => {
+    const eaiAgain = new Error("fetch failed");
+    (eaiAgain as any).cause = new Error("getaddrinfo EAI_AGAIN api.example.com");
+
+    const mockFetch = vi
+      .fn()
+      .mockRejectedValueOnce(eaiAgain)
+      .mockResolvedValueOnce(new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", mockFetch);
+
+    const result = await fetchWithRetry("https://api.example.com", {}, 5000, 2);
+    expect(result.status).toBe(200);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("[UT-BE-PROXY-retry-dns-exhausted] exhausts retries and throws", async () => {
+    const eaiAgain = new Error("fetch failed");
+    (eaiAgain as any).cause = new Error("getaddrinfo EAI_AGAIN api.example.com");
+
+    const mockFetch = vi.fn().mockRejectedValue(eaiAgain);
+    vi.stubGlobal("fetch", mockFetch);
+
+    await expect(fetchWithRetry("https://api.example.com", {}, 5000, 1)).rejects.toThrow("fetch failed");
+    // initial + 1 retry
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("[UT-BE-PROXY-retry-skip-non-transient] does not retry on non-transient errors", async () => {
+    const enotfound = new Error("fetch failed");
+    (enotfound as any).cause = new Error("getaddrinfo ENOTFOUND api.example.com");
+
+    const mockFetch = vi.fn().mockRejectedValue(enotfound);
+    vi.stubGlobal("fetch", mockFetch);
+
+    await expect(fetchWithRetry("https://api.example.com", {}, 5000, 2)).rejects.toThrow("fetch failed");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("[UT-BE-PROXY-retry-skip-timeout] does not retry on TimeoutError", async () => {
+    const timeoutErr = new Error("The operation was aborted");
+    timeoutErr.name = "TimeoutError";
+
+    const mockFetch = vi.fn().mockRejectedValue(timeoutErr);
+    vi.stubGlobal("fetch", mockFetch);
+
+    await expect(fetchWithRetry("https://api.example.com", {}, 5000, 2)).rejects.toThrow("The operation was aborted");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 });
 

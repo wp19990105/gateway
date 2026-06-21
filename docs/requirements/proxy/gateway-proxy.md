@@ -45,6 +45,7 @@ AI 应用需要对接多个 LLM 提供商（OpenAI 兼容、Anthropic 兼容）�
 - 请求体以原始 Buffer 转发，不做 JSON 解析，确保协议透明
 - 日志写入为异步操作，不阻塞代理响应路径
 - 移除 `content-encoding` 和 `transfer-encoding` 响应头，避免 Nginx 缓冲干扰
+- 对 DNS 瞬时错误（`EAI_AGAIN`）自动重试，减少因 DNS 抖动导致的 502 误报
 
 ## 5. 验收标准
 
@@ -54,3 +55,4 @@ AI 应用需要对接多个 LLM 提供商（OpenAI 兼容、Anthropic 兼容）�
 - SSE 流式响应实时透传到客户端，无缓冲
 - 每个请求（含错误）均写入日志
 - 超时时返回 504，连接失败返回 502
+- DNS 瞬时错误自动重试（可配置重试次数）

@@ -13,6 +13,7 @@ import {
   decodeRequestBody,
   filterResponseHeaders,
   formatProxyError,
+  fetchWithRetry,
   extractSessionId,
 } from "../utils/proxy-helpers.js";
 
@@ -104,13 +105,17 @@ export const proxyRoutes: FastifyPluginAsync = async (fastify) => {
       const requestBodyStr = decodeRequestBody(rawBody);
 
       try {
-        const upstreamResponse = await fetch(targetUrl, {
-          method: request.method,
-          headers: forwardedHeaders,
-          body: rawBody && rawBody.length > 0 ? new Uint8Array(rawBody) : undefined,
-          redirect: "manual",
-          signal: AbortSignal.timeout(settings.upstreamTimeoutMs),
-        });
+        const upstreamResponse = await fetchWithRetry(
+          targetUrl,
+          {
+            method: request.method,
+            headers: forwardedHeaders,
+            body: rawBody && rawBody.length > 0 ? new Uint8Array(rawBody) : undefined,
+            redirect: "manual",
+          },
+          settings.upstreamTimeoutMs,
+          settings.upstreamRetryCount,
+        );
 
         const resContentType =
           upstreamResponse.headers.get("content-type") || "";
