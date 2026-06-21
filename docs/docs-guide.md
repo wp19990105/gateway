@@ -1,6 +1,6 @@
 # 文档索引
 
-> **维护说明：** 本文件中的索引表由各个 skill（requirement / tech-specs / test-specs / adr）自动维护，尽可能减少手动编辑。文档结构原则（五层模型、命名约定、目录组织）是本知识的唯一事实来源，各 skill 通过引用本文件获取这些规则，不在各自 SKILL.md 中重复定义。
+> **维护说明：** 本文件中的索引表由各个 skill（feature / requirement / tech-specs / test-specs / adr）自动维护，尽可能减少手动编辑。文档结构原则（五层模型、命名约定、目录组织）是本知识的唯一事实来源，各 skill 通过引用本文件获取这些规则，不在各自 SKILL.md 中重复定义。
 
 ## 文档结构维护原则
 
@@ -16,7 +16,9 @@
 
 ### 需求/技术方案/测试方案 文档的分层
 
-`requirements/`、`tech-specs/`、`test-specs/` 均按**子系统**组织为子目录。需求、技术方案按子系统对应（文件数量不强求 1:1：详细需求可能合并到一个方案实现，也可能一个需求点拆分为多个技术方案），测试方案追加验证：
+设计阶段的跨子系统功能在 `docs/features/` 集中管理（一个 feature 一个文件，包含需求+方案+测试），开发完成合回子系统后删除。
+
+已合入子系统的文档：`requirements/`、`tech-specs/`、`test-specs/` 均按**子系统**组织为子目录。需求、技术方案按子系统对应（文件数量不强求 1:1：详细需求可能合并到一个方案实现，也可能一个需求点拆分为多个技术方案），测试方案追加验证：
 
 ```
 requirements/proxy/              tech-specs/proxy/              test-specs/api/proxy/
@@ -39,6 +41,17 @@ requirements/observability/      tech-specs/observability/
 API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 
 
+### Feature 设计文档
+
+设计阶段的跨子系统临时文档，一个文件包含需求、技术方案和测试方案。由 `feature` skill 统一管理。
+
+```
+docs/features/
+└── feat-xxx.md     ← 一个文件包含需求+技术方案+测试方案
+```
+
+Feature 文档在设计阶段使用，开发完成上线前合回（merge-back）到各子系统文档后删除。
+
 ### 命名约定
 
 #### 文件命名规则
@@ -47,7 +60,7 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 |---|---|---|
 | 需求、技术方案、测试方案、架构文档 | `小写-kebab-case.md` | `gateway-proxy.md`|
 | ADR | `ADR-NNN-简短描述.md` | `ADR-001-代理请求URL路径去重.md` |
-| Feature 文档 | `小写-kebab-case.md` | `feat-multi-provider.md` |
+| Feature 设计文档 | `小写-kebab-case.md` | `feat-multi-provider.md` |
 
 #### 命名约束
 
@@ -84,6 +97,16 @@ API 接口文档由 Swagger 自动生成 → http://localhost/api/docs
 |---|---|---|
 | [test-architecture](architecture/test-architecture.md) | 测试架构总览：分层策略、基础设施、可追溯映射 | 草稿 |
 
+
+## Feature 设计文档（features/）
+
+设计阶段的跨子系统临时文档，一个文件包含需求（WHAT/WHY）、技术方案（HOW）、测试方案（怎么验证）。开发完成上线前合回（merge-back）到各子系统文档后删除。
+
+| 文件 | 简介 | 状态 |
+|---|---|---|
+| &lt;!-- 由 feature skill 自动维护，新增/完成合回后均需同步更新 --&gt; | | |
+
+---
 
 ## 需求方案（requirements/）
 
