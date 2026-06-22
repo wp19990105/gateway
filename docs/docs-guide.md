@@ -84,8 +84,7 @@ Feature 文档在设计阶段使用，开发完成上线前合回（merge-back�
 
 | 文件 | 简介 | 状态 |
 |---|---|---|
-| [product-overview](architecture/product-overview.md) | 产品整体说明：核心概念、业务流程、功能全景（不含技术实现） | 草稿 |
-| [tech-overview](architecture/tech-overview.md) | 技术架构总览：架构图、技术栈、子系统导航、关键设计原则 | 草稿 |
+| [tech-overview](architecture/tech-overview.md) | 技术架构总览：架构图、子系统映射、核心数据流、关键设计约束 | 修订 |
 | [deployment](architecture/deployment.md) | 部署拓扑：Nginx 路由规则、Docker Compose 服务、容器网络 | 草稿 |
 | [data-model](architecture/data-model.md) | 数据模型：PostgreSQL 运营表 + ClickHouse 日志表 + 物化视图 | 草稿 |
 | [frontend-architecture](architecture/frontend-architecture.md) | 前端架构：React SPA、路由、布局、API 调用方式 | 草稿 |
@@ -109,6 +108,12 @@ Feature 文档在设计阶段使用，开发完成上线前合回（merge-back�
 ---
 
 ## 需求方案（requirements/）
+
+### 全局
+
+| 文件 | 简介 | 状态 |
+|---|---|---|
+| [overview](requirements/overview.md) | 产品需求总览：需求背景、产品定位、用户角色与场景、业务流程、功能结构、设计原则、系统集成视图、产品边界（产品视角，不含技术实现） | 修订 |
 
 ### 反向代理（proxy/）
 

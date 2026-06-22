@@ -78,7 +78,19 @@ cd frontend && pnpm run lint && pnpm run format
 
 ### 项目文档（docs/）
 
-项目按 **需求 → 技术方案 → 测试方案 → 架构 → 决策** 五层组织文档，入口见 [docs/docs-guide.md](docs/docs-guide.md)。开发时按需加载对应文档，不要全量读取：
+项目按 **需求 → 技术方案 → 测试方案 → 架构 → 决策** 五层组织文档，完整索引见 [docs/docs-guide.md](docs/docs-guide.md)。
+
+#### 从哪开始读
+
+| 你的角色 | 阅读路线 |
+|---|---|
+| 🆕 刚加入项目 | [产品需求总览](docs/requirements/overview.md)（理解做什么）→ [技术架构总览](docs/architecture/tech-overview.md)（理解怎么做） |
+| 🖥️ 后端开发者 | [技术架构总览](docs/architecture/tech-overview.md) → `docs/tech-specs/proxy/runtime.md` + `docs/tech-specs/observability/` |
+| 🎨 前端开发者 | [前端架构](docs/architecture/frontend-architecture.md) → [UI 设计规范](docs/architecture/ui-design-spec.md) → `docs/requirements/proxy/` + `docs/requirements/observability/` |
+| 🧪 测试开发者 | [测试架构总览](docs/architecture/test-architecture.md) → `docs/test-specs/` 对应场景 |
+| 📦 部署/运维 | [部署拓扑](docs/architecture/deployment.md) → [数据模型](docs/architecture/data-model.md) |
+
+#### 按任务快速定位
 
 | 要做什么 | 读什么 |
 |----------|--------|

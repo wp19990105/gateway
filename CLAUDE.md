@@ -102,12 +102,14 @@ backend:8000 → Fastify
 ```
 □ 是否涉及新的环境变量？     → 更新 .env.example + docker-compose + 配置文件文档
 □ 是否修改了 API 路由/接口？  → 更新需求文档 + Swagger 会自动同步
-□ 是否修改了代理/转发逻辑？  → 更新 docs/tech-specs/proxy/runtime.md
-□ 是否修改了前端页面？       → 更新 docs/requirements/observability/ 相关文档
+□ 是否修改了代理/转发逻辑？  → 更新 docs/tech-specs/proxy/runtime.md + 检查 tech-overview.md 数据流描述
+□ 是否修改了前端页面？       → 更新 docs/requirements/ 对应子系统的需求文档
 □ 是否新增了测试用例？       → 更新 docs/test-specs/ 对应测试方案文档
 □ 是否新增了函数/工具？      → 更新 docs/test-specs/unit/ 的函数清单
-□ 是否修改了数据库 schema？  → 更新架构文档 + 生成迁移文件
-□ 是否修改了 Docker 配置？   → 更新 docker-compose 文件 + docs/architecture/
+□ 是否修改了数据库 schema？  → 更新架构文档 data-model.md + 生成迁移文件
+□ 是否修改了 Docker 配置？   → 更新 docker-compose 文件 + docs/architecture/deployment.md
+□ 是否修改了技术栈/依赖？    → 更新 docs/architecture/tech-overview.md 第6章技术栈表
+□ 是否修改了架构图/流程图？  → 优先使用 Mermaid 语法
 ```
 
 **可以在改动前或改动过程中调用 `sync-docs` skill 帮助识别需要同步的文档。**
@@ -130,6 +132,21 @@ backend:8000 → Fastify
 ## Skill 体系
 
 文档维护以 **Skill 为主、手动编辑为辅**。
+
+### 文档绘图规范
+
+所有文档中的架构图、流程图、数据流图、时序图等**优先使用 [Mermaid](https://mermaid.js.org/) 语法**。推荐使用的图表类型：
+
+| 用途 | Mermaid 类型 | 示例场景 |
+|---|---|---|
+| 系统架构 | `graph TD` / `graph LR` | 服务拓扑、模块依赖 |
+| 业务流程 | `sequenceDiagram` | 请求链路、用户操作流程 |
+| 功能结构 | `graph TD` | 功能树、菜单结构 |
+| 数据流 | `sequenceDiagram` / `flowchart` | 请求/响应链路 |
+| 时序关系 | `sequenceDiagram` / `timeline` | 执行链路、事件顺序 |
+| 组织关系 | `graph` | 角色关系、集成视图 |
+
+
 
 
 ## 通用规范

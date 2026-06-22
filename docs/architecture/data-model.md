@@ -1,7 +1,8 @@
 # 数据模型
 
 > 日期：2025-06-13
-> 关联需求：[gateway-proxy](../requirements/proxy/gateway-proxy.md)、[流式响应还原](../requirements/observability/流式响应还原方案.md)、[执行链路重建](../requirements/observability/AI%20应用执行链路重建（Execution%20Timeline）方案.md)
+> 关联需求：[gateway-proxy](../requirements/proxy/gateway-proxy.md)
+> 关联技术方案：[流式响应还原](../tech-specs/observability/stream-reconstruction.md)、[执行链路重建](../tech-specs/observability/execution-timeline.md)
 
 ## 1. 存储选型
 
